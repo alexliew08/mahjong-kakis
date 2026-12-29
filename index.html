@@ -606,7 +606,13 @@ select option{background:#202753}
 #info{position:absolute;left:14px;bottom:8px;margin:0;font-size:14px;color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000}
 @media(min-width:701px){.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}}
 @media(max-width:700px){.game #k3 .tag{font-size:13px;padding:4px 9px;min-height:30px}.game #k3 .tag small{display:none}#k3 .bubble{font-size:14px}#k3 .shout{font-size:23px}}
-@media(prefers-reduced-motion:reduce){#k3 *{animation:none!important}}
+/* your turn: a flag over the table and a gold frame round your buttons and tiles */
+.turnflag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;pointer-events:none;white-space:nowrap;padding:7px 20px;border-radius:99px;background:#ffd45e;color:#3a2006;border:2px solid #fff6d8;font:800 21px/1.15 Outfit,sans-serif;box-shadow:0 0 0 4px #ffd45e55,0 4px 16px #000a}
+.turnflag.new{animation:flagIn .45s ease-out}
+@keyframes flagIn{from{transform:translateX(-50%) scale(.3);opacity:0}60%{transform:translateX(-50%) scale(1.25)}}
+.game.myturn .choices{border-radius:14px;box-shadow:0 0 0 3px #ffd45e,0 0 18px #ffd45e88}
+@media(max-width:700px){.turnflag{font-size:16px;padding:5px 14px;bottom:6px}.game.myturn .choices{box-shadow:0 0 0 2px #ffd45e,0 0 12px #ffd45e88}}
+@media(prefers-reduced-motion:reduce){#k3 *,.turnflag{animation:none!important}}
 .design3.t3{--text:#fff3d8;--btn:#262b63;--muted:#d3d6f7;--detail:#ffb37a;--base:#6a5acd;background:#12143a}.dotStyle.s3{background:#ffb37a}
 .design3.t4{--text:#ffe7c2;--btn:#74201a;--muted:#f3cdb0;--detail:#f2c14e;--base:#d3262b;background:#3a0d0b}.dotStyle.s4{background:#f2c14e}
 .design3.t5{--text:#fffdf4;--btn:#2b5f52;--muted:#cfe3d8;--detail:#f0c25a;--base:#1f7a5c;background:#17352e}.dotStyle.s5{background:#f0c25a}
@@ -1437,6 +1443,10 @@ function beep(){
  if(!sound||!ac)return
  try{for(let x of [0,.041]){let osc=ac.createOscillator(),gain=ac.createGain(),a=ac.currentTime+x;osc.type='triangle';osc.frequency.value=x?850:1200;osc.frequency.exponentialRampToValueAtTime(320,a+.04);gain.gain.value=.085;gain.gain.exponentialRampToValueAtTime(.001,a+.05);osc.connect(gain).connect(ac.destination);osc.start(a);osc.stop(a+.05)}}catch{}
 }
+function turnChime(){
+ if(!sound||!ac)return
+ try{[660,990].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+.12+k*.14;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.42)})}catch{}
+}
 function announce(a){
  if(!sound||voice==='off'||!window.speechSynthesis||!a)return
  let w=({pong:'碰',kong:'槓',hide:'暗槓',add:'槓',win:state?.end?.self?'自摸':'胡',chow:'吃'})[a.replace(/[0-9]/g,'')]
@@ -1599,6 +1609,8 @@ function render(fresh=false){
   let intro=style===2?'<div class="guide"><b>'+(mine?'Your move':'At the table')+'</b><p>'+guide+'</p></div>':''
   board='<div class="lanes"><div class="focus"><div class="latest">'+recent+'</div>'+intro+'<span class="counter">'+round+' round &nbsp; · &nbsp; '+countText+'</span></div><div class="strips">'+order.map(j=>'<div class="strip '+(i===j?'activeSeat':'')+'"><div>'+seat(j)+(j===me?'':rack(j))+'</div>'+pool(j)+(j!==me?openSets(j):'')+'</div>').join('')+'</div></div>'
  }
+ const my=mine&&(!online||connected),cue=my&&!app.querySelector('.myturn')
+ if(cue)turnChime()
  let status=mine?(s.phase==='claim'?'Claim or pass':s.phase==='draw'?'Your draw':selected>=0?'Selected · '+label(p.h[selected]):'Choose a tile'):title(i)+(s.phase==='draw'?' · Drawing':s.phase==='claim'?' · Considering a claim':' · Choosing a tile')
  if(!mine&&s.p[i].ai&&paused)status='Paused · '+title(i)
  const action=x=>{
@@ -1618,7 +1630,7 @@ function render(fresh=false){
  let hand='<div class="tiles hand" style="--cols:'+Math.min(7,p.h.length)+'">'+p.h.map((t,k)=>tile(t,'pick'+k,(selected===k?'chosen ':'')+(s.phase==='play'&&mine&&!s.opening&&s.drawn!==null&&k===p.h.length-1?'draw':'')).replace('</button>',(style===2?'<small>'+shortTile(t)+'</small>':'')+'</button>')).join('')+'</div>'
  let self='<div class="myline">'+(style===0||is3D()?seat(me):'<b>Your sets</b>')+openSets(me)+'<div class="scorehint">'+(style===0||is3D()?round+' round · ':'')+s.r.min+' fan min.</div></div>'
  let data=style===0&&n===4?'<div class="lastbar">'+recent+'</div>':''
- app.innerHTML='<section class="game design'+(is3D()?'3 t':'')+style+'">'+top+'<div class="arena">'+board+'</div>'+self+'<div class="choices" aria-live="polite">'+data+'<strong>'+status+'</strong><div>'+buttons+'</div></div>'+hand+'</section>'
+ app.innerHTML='<section class="game design'+(is3D()?'3 t':'')+style+(my?' myturn':'')+'">'+top+'<div class="arena">'+board+(my?'<div class="turnflag'+(cue?' new':'')+'" role="status">Your turn'+(s.phase==='claim'?' · claim or pass':'')+'</div>':'')+'</div>'+self+'<div class="choices" aria-live="polite">'+data+'<strong>'+status+'</strong><div>'+buttons+'</div></div>'+hand+'</section>'
  if(is3D())show3D(s)
 }
 function historyPanel(){
