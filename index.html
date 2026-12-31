@@ -606,6 +606,11 @@ select option{background:#202753}
 #info{position:absolute;left:14px;bottom:8px;margin:0;font-size:14px;color:#fff;text-shadow:0 1px 4px #000,0 0 10px #000}
 @media(min-width:701px){.compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}}
 @media(max-width:700px){.game #k3 .tag{font-size:13px;padding:4px 9px;min-height:30px}.game #k3 .tag small{display:none}#k3 .bubble{font-size:14px}#k3 .shout{font-size:23px}}
+/* the player's own fan, over the table; gold once it reaches the minimum */
+.game button.myfan:not(.x){position:absolute;left:10px;bottom:34px;z-index:3;min-height:40px;padding:5px 14px;border-radius:12px;background:#10221ee6;color:#fff;border:2px solid #ffffff80;font:600 15px/1.1 Outfit,sans-serif;white-space:nowrap;box-shadow:0 3px 10px #0007}
+.game .myfan b{font-size:21px;margin-left:5px}.game .myfan small{display:inline;margin-left:7px;color:inherit;font-size:13px}
+.game button.myfan.enough:not(.x){background:#ffd45e;color:#3a2006;border-color:#fff6d8}
+@media(max-width:700px){.game button.myfan:not(.x){left:6px;bottom:42px;padding:4px 10px;font-size:13px}.game .myfan b{font-size:18px}.game .myfan small{font-size:12px}}
 /* your turn: a flag over the table and a gold frame round your buttons and tiles */
 .turnflag{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;pointer-events:none;white-space:nowrap;padding:7px 20px;border-radius:99px;background:#ffd45e;color:#3a2006;border:2px solid #fff6d8;font:800 21px/1.15 Outfit,sans-serif;box-shadow:0 0 0 4px #ffd45e55,0 4px 16px #000a}
 .turnflag.new{animation:flagIn .45s ease-out}
@@ -1142,12 +1147,12 @@ function shapes(hand){
  }
  walk(f,null,[]);return out
 }
-function scoring(s,i,t=null){
- let p=s.p[i],hand=t===null?p.h:[...p.h,t],self=t===null
- if(hand.length+3*p.m.length!==14)return null
+function scoring(s,i,t=null,part=null){
+ let p=s.p[i],hand=t===null?p.h:[...p.h,t],self=t===null&&!part
+ if(!part&&hand.length+3*p.m.length!==14)return null
  let best=null,seat=wind(s,i),three=s.r.n===3
- for(let shape of shapes(hand)){
-  let groups=[...shape.groups,...p.m.map(x=>x.as||x.tiles)],all=shape.seven?hand.filter(x=>x!==34):[shape.pair,...groups.flat()]
+ for(let shape of part?[part]:shapes(hand)){
+  let groups=[...shape.groups,...p.m.map(x=>x.as||x.tiles)],all=part?[...hand.filter(x=>x!==34),...p.m.flatMap(x=>x.as||x.tiles)]:shape.seven?hand.filter(x=>x!==34):[shape.pair,...groups.flat()]
   let set=new Set(all.filter(x=>x<27).map(x=>Math.floor(x/9))),hon=all.some(x=>x>=27)
   let a=[],add=(x,v=1)=>a.push([x,v])
   if(self)add('Self-draw')
@@ -1164,7 +1169,7 @@ function scoring(s,i,t=null){
     if(g[0]!==g[1])continue
     let v=g[0]
     if(v>=31){add(label(v));dragons++}
-    if(v>=27&&v<=30){winds++;if(v===27+seat)add('Seat wind');if(v===27+prevailing(s))add(label(v)+' round');if(three&&v===30)add('North')}
+    if(v>=27&&v<=30){winds++;if(v===27+seat)add('Seat wind');if(v===27+prevailing(s))add(WINDS[v-27]+' round');if(three&&v===30)add('北')}
     if(g.length===4)add('Kong')
    }
    if(dragons===3)add('Three dragons',s.r.max)
@@ -1181,6 +1186,16 @@ function scoring(s,i,t=null){
  }
  return best
 }
+function myFan(s,i){
+ const p=s.p[i],full=s.phase==='claim'&&actor(s)===i?scoring(s,i,s.last.t):s.phase==='play'&&s.turn===i&&s.drawn!==null?scoring(s,i):null
+ if(full)return {...full,ready:true}
+ // only what is already held counts; patterns that need the finished hand wait for it
+ const v=scoring(s,i,null,{pair:0,groups:seq(7).map(k=>27+k).filter(t=>count(p.h,t)>=3).map(t=>[t,t,t])})
+ const items=v.items.filter(([k])=>!['Rob a kong','All triplets','All sequences'].includes(k)),raw=items.reduce((a,b)=>a+b[1],0)
+ return {raw,fan:Math.min(raw,s.r.max),items}
+}
+const fanPill=s=>{const v=myFan(s,me),ok=v.raw>=s.r.min;return B('detail'+me,(v.ready?'Winning hand':'Your fan')+' <b>'+v.fan+'</b>'+(ok?'':'<small>need '+s.r.min+'</small>'),'myfan'+(ok?' enough':''))}
+const fanList=s=>{const v=myFan(s,me);return '<h3>'+(v.ready?'Winning hand':'Your fan so far')+'</h3><div class="list">'+v.items.map(([k,n])=>'<div class="bar">'+k+'<b>+'+n+'</b></div>').join('')+'<div class="bar score">Total'+(v.raw>v.fan?' (capped)':'')+'<b>'+v.fan+' fan</b></div></div><small>You need '+s.r.min+' fan to win.'+(v.ready?'':' Self-draw and patterns such as all triplets are added when the hand is complete.')+'</small>'}
 function win(s,i,self){
  let {t,by}=s.last||{},v=scoring(s,i,self?null:t),delta=s.p.map(()=>0)
  let unit=Math.max(1,v.fan)*(self&&s.r.double?2:1)
@@ -1335,7 +1350,7 @@ function tile(t,k='',cls=''){
  return k?B(k,arts[t],c,attrs):'<span class="'+c+'" '+attrs+'>'+arts[t]+'</span>'
 }
 const tiles=(ts,c='')=>'<div class="tiles '+c+'">'+ts.map(t=>tile(t)).join('')+'</div>'
-let n=read('mode',3),r=read('r'+n,options(n)),name=read('name','Alex'),pic=read('pic',0),sound=read('sound',true),voice=read('voice','off'),speed=read('slowPace',3500),selected=-1,state=null,me=0,online=false,host=false,room=null,timer,noteTimer,ac,prevId=-1
+let n=read('mode',3),r=read('r'+n,options(n)),name=read('name','Alex'),pic=read('pic',0),sound=read('sound',true),voice=read('voice','yue'),speed=read('slowPace',3500),selected=-1,state=null,me=0,online=false,host=false,room=null,timer,noteTimer,ac,prevId=-1
 const castNames=['Kai','Auntie May','Mei','Uncle Kit','Jun','Ling']
 function players(seats,r){
  const photos=[1,2,3,4,5,0].filter(x=>!seats.some(s=>s.pic===x))
@@ -1443,6 +1458,7 @@ function beep(){
  if(!sound||!ac)return
  try{for(let x of [0,.041]){let osc=ac.createOscillator(),gain=ac.createGain(),a=ac.currentTime+x;osc.type='triangle';osc.frequency.value=x?850:1200;osc.frequency.exponentialRampToValueAtTime(320,a+.04);gain.gain.value=.085;gain.gain.exponentialRampToValueAtTime(.001,a+.05);osc.connect(gain).connect(ac.destination);osc.start(a);osc.stop(a+.05)}}catch{}
 }
+window.speechSynthesis?.getVoices()
 function turnChime(){
  if(!sound||!ac)return
  try{[660,990].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+.12+k*.14;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.42)})}catch{}
@@ -1508,11 +1524,11 @@ function help(){
 const pts=x=>x>0?'+'+x:String(x)
 function summary(s,i){
  let p=s.p[i]
- return face(p.pic)+'<div><b class="who">'+escapeHTML(i===me?'You':p.name)+'</b><small>'+['East','South','West','North'][wind(s,i)]+' · '+pts(p.score)+(p.ai?' · AI':'')+'</small></div>'
+ return face(p.pic)+'<div><b class="who">'+escapeHTML(i===me?'You':p.name)+'</b><small>'+WINDS[wind(s,i)]+' · '+pts(p.score)+(p.ai?' · AI':'')+'</small></div>'
 }
 function details(i){
  let s=state,p=s.p[i]
- modal(escapeHTML(p.name),'<div class="seat flex">'+summary(s,i)+'</div><h3>Exposed sets</h3>'+(p.m.length?p.m.map(m=>tiles(m.tiles)).join(''):'None')+'<h3>Bonus tiles</h3>'+(p.b.length?tiles(p.b,'wrap'):'None')+'<h3>Discards</h3>'+(p.d.length?tiles(p.d,'wrap'):'None'))
+ modal(escapeHTML(p.name),'<div class="seat flex">'+summary(s,i)+'</div>'+(i===me?fanList(s):'')+'<h3>Exposed sets</h3>'+(p.m.length?p.m.map(m=>tiles(m.tiles)).join(''):'None')+'<h3>Bonus tiles</h3>'+(p.b.length?tiles(p.b,'wrap'):'None')+'<h3>Discards</h3>'+(p.d.length?tiles(p.d,'wrap'):'None'))
 }
 function endScreen(s){
  let e=s.end,p=s.p[e.w],done=s.round>=s.r.hands,top=Math.max(...s.p.map(x=>x.score))
@@ -1562,6 +1578,7 @@ function schedule(){
  timer=setTimeout(()=>{if(state===s&&actor(s)===i)doMove(i,bot(s))},delay)
 }
 document.addEventListener('visibilitychange',()=>{if(!online)schedule()})
+const WINDS='東南西北'
 const shortTile=t=>t===0?'1 dot':t<27?(t%9+1)+[' dots',' bam',' wan'][Math.floor(t/9)]:['East','South','West','North','Red','Green','White','Fly'][t-27]||label(t)
 function render(fresh=false){
  dressScene()
@@ -1572,7 +1589,7 @@ function render(fresh=false){
  }
  if(s.phase==='end'){closeModal();app.innerHTML=endScreen(s);return}
  const a=online&&!host?s.allowed:legal(s,me),other=seq(n-1).map(k=>(me+n-1-k)%n),order=[...other,me]
- const title=j=>escapeHTML(j===me?'You':s.p[j].name),windName=j=>label(wind(s,j)+27)
+ const title=j=>escapeHTML(j===me?'You':s.p[j].name),windName=j=>WINDS[wind(s,j)]
  const seat=j=>{
   let o=s.p[j]
   return B('detail'+j,face(o.pic)+'<span><b>'+title(j)+'</b><small>'+windName(j)+' · '+pts(o.score)+(o.ai?' · AI':'')+'</small></span>','portrait '+(j===i?'turn':''))
@@ -1586,8 +1603,8 @@ function render(fresh=false){
   let d=s.p[j].d,from=style===0?12:style===1?10:14
   return '<div class="pond">'+(d.length?d.slice(-from).map((t,k,l)=>tile(t,'',last&&last.by===j&&!s.rob&&k===l.length-1?'recent':'')).join(''):'<span class="empty">Discards</span>')+(d.length>from?B('detail'+j,'+'+(d.length-from),'more'):'')+'</div>'
  }
- const recent=last?tile(last.t)+'<div><strong>'+label(last.t)+'</strong><small>'+title(last.by)+(s.rob?' · Kong':' · Discard')+'</small></div>':'<div><strong>'+escapeHTML(s.p[s.turn].name)+'</strong><small>'+(s.opening?'Dealer · East':escapeHTML(s.logs[0]))+'</small></div>'
- const round=label(27+prevailing(s)),countText=s.deck.length+' left'
+ const recent=last?tile(last.t)+'<div><strong>'+label(last.t)+'</strong><small>'+title(last.by)+(s.rob?' · Kong':' · Discard')+'</small></div>':'<div><strong>'+escapeHTML(s.p[s.turn].name)+'</strong><small>'+(s.opening?'Dealer · 東':escapeHTML(s.logs[0]))+'</small></div>'
+ const round=WINDS[prevailing(s)],countText=s.deck.length+' left'
  let board=''
  if(is3D())board='<div id="table3d"></div>'
  else if(style===0){
@@ -1630,7 +1647,7 @@ function render(fresh=false){
  let hand='<div class="tiles hand" style="--cols:'+Math.min(7,p.h.length)+'">'+p.h.map((t,k)=>tile(t,'pick'+k,(selected===k?'chosen ':'')+(s.phase==='play'&&mine&&!s.opening&&s.drawn!==null&&k===p.h.length-1?'draw':'')).replace('</button>',(style===2?'<small>'+shortTile(t)+'</small>':'')+'</button>')).join('')+'</div>'
  let self='<div class="myline">'+(style===0||is3D()?seat(me):'<b>Your sets</b>')+openSets(me)+'<div class="scorehint">'+(style===0||is3D()?round+' round · ':'')+s.r.min+' fan min.</div></div>'
  let data=style===0&&n===4?'<div class="lastbar">'+recent+'</div>':''
- app.innerHTML='<section class="game design'+(is3D()?'3 t':'')+style+(my?' myturn':'')+'">'+top+'<div class="arena">'+board+(my?'<div class="turnflag'+(cue?' new':'')+'" role="status">Your turn'+(s.phase==='claim'?' · claim or pass':'')+'</div>':'')+'</div>'+self+'<div class="choices" aria-live="polite">'+data+'<strong>'+status+'</strong><div>'+buttons+'</div></div>'+hand+'</section>'
+ app.innerHTML='<section class="game design'+(is3D()?'3 t':'')+style+(my?' myturn':'')+'">'+top+'<div class="arena">'+board+(my?'<div class="turnflag'+(cue?' new':'')+'" role="status">Your turn'+(s.phase==='claim'?' · claim or pass':'')+'</div>':'')+fanPill(s)+'</div>'+self+'<div class="choices" aria-live="polite">'+data+'<strong>'+status+'</strong><div>'+buttons+'</div></div>'+hand+'</section>'
  if(is3D())show3D(s)
 }
 function historyPanel(){
@@ -2486,12 +2503,14 @@ const seatM=[0,1,2,3].map(i=>new THREE.Matrix4().makeRotationY(i*Math.PI/2)),at=
 const jit=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v)-.5};
 let s=null,over={},turnNow=-1,scores=[0,0,0,0],talkUntil=[0,0,0,0];
 const total=()=>s.total,empty=i=>!s||!s.names[i];
-const pondAt=(i,k)=>({x:(k%6-2.5)*1.06+jit(k*7+i)*.07,y:TD/2,z:5+(k/6|0)*1.43+jit(k*3+i*5)*.09,r:jit(k*11+i*3)*.16});
+// opponents' discards are half as big again and all turned to face you, read left to right and top to bottom.
+// Rows widen outwards so neighbouring piles never meet; side players' tiles lie across their rows, so those are spaced differently.
+const BIG=1.5,ROWS=[[5,7,10,12],[4,6,7,9]],pondAt=(i,k)=>{if(i){const side=i%2,R=ROWS[side];let n=0,c=k;while(n<3&&c>=R[n])c-=R[n++];return{x:(c-(R[n]-1)/2)*(side?2.09:1.59)*(i===3?1:-1)+jit(k*7+i)*.04,y:TD/2*BIG,z:(side?4.72:5)+n*(side?1.57:2.09)+jit(k*3+i*5)*.03,r:jit(k*11+i*3)*.05,f:BIG}}return{f:1,x:(k%6-2.5)*1.06+jit(k*7+i)*.07,y:TD/2,z:5+(k/6|0)*1.43+jit(k*3+i*5)*.09,r:jit(k*11+i*3)*.16}};
 const wallSizes=()=>{const h=total()/2,b=h>>2,x=h%4;return[b+(x>0),b+(x>2),b+(x>1),b]};
 const wallAt=n=>{const L=wallSizes();let k=n>>1,e=0;while(k>=L[e]){k-=L[e];e++}return{p:at(e,(k-(L[e]-1)/2)*1.03,TD/2+(n%2?0:TD),WR),r:e*Math.PI/2}};
 const quat=(ry,rx=0,flip=false)=>new Q().setFromEuler(EE.set(rx+(flip?Math.PI:0),ry,0,'YXZ'));
 let nT=0,nF=0;
-function put(t,pos,ry,rx=0,flip=false){QQ.copy(quat(ry,rx,flip));M4.compose(pos,QQ,ONE);instB.setMatrixAt(nT,M4);instI.setMatrixAt(nT,M4);nT++;
+function put(t,pos,ry,rx=0,flip=false,f=1){QQ.copy(quat(ry,rx,flip));M4.compose(pos,QQ,PV.copy(ONE).multiplyScalar(f));instB.setMatrixAt(nT,M4);instI.setMatrixAt(nT,M4);nT++;
  if(t!=null&&nF<FMAX){const n=new V3(0,1,0).applyQuaternion(QQ);FQ.forEach(([x,z],k)=>{PV.set(x,TD/2+.008,z).applyMatrix4(M4).toArray(fPos,nF*12+k*3);n.toArray(fNor,nF*12+k*3);const u=faceUV(t,k);fUV[nF*8+k*2]=u[0];fUV[nF*8+k*2+1]=u[1]});nF++}}
 const rackAt=(i,k)=>at(i,X0+k*1.03,TH/2,RACK);
 function layout(){if(!s)return;nT=nF=0;const ended=s.phase==='end',b=s.backDraws||0;
@@ -2500,7 +2519,7 @@ function layout(){if(!s)return;nT=nF=0;const ended=s.phase==='end',b=s.backDraws
   for(let k=0;k<n;k++,x+=1.03){const c=at(i,x+(s.drawn!=null&&s.turn===i&&k===n-1&&n%3===2?.35:0),0,RACK);if(ended&&p.h[k]!=null){c.y=TD/2;put(p.h[k],c,ry)}else{c.y=TH/2;put(h[k],c,ry,Math.PI/2-.12)}}
   x+=.6;p.m.forEach((m,j)=>{if(over.meld===i&&j===p.m.length-1)return;m.tiles.forEach((t,k)=>{const c=at(i,x,TD/2,RACK),hid=m.kind==='hidden'&&(k===0||k===3);put(hid?null:t,c,ry+jit(j*4+k)*.04,0,hid);x+=1.03});x+=.3});
   p.b.forEach((t,k)=>put(t,at(i,9.6-k*1.03,TD/2,12.55),ry));
-  p.d.forEach((t,k)=>{if(over.pond===i&&k===p.d.length-1)return;const q=pondAt(i,k);put(t,at(i,q.x,q.y,q.z),ry+q.r)})});
+  p.d.forEach((t,k)=>{if(over.pond===i&&k===p.d.length-1)return;const q=pondAt(i,k);put(t,at(i,q.x,q.y,q.z),q.r,0,false,q.f)})});
  instB.count=instI.count=nT;instB.instanceMatrix.needsUpdate=instI.instanceMatrix.needsUpdate=true;gFace.setDrawRange(0,nF*6);for(const k in gFace.attributes)gFace.attributes[k].needsUpdate=true;discard()}
 /* ---- the players ---- */
 const chairs=[],players=[null,null,null,null],seatG=[0,1,2,3].map(i=>{const g=new THREE.Group();g.rotation.y=i*Math.PI/2;scene.add(g);const c=chairB.clone();c.position.z=SEATZ;c.rotation.y=[0,-.55,0,.55][i];g.add(c);chairs.push(c);return g});
@@ -2525,14 +2544,14 @@ function sitAct(i){return(p,u,m,dt,tm)=>{const now=performance.now(),on=turnNow=
  else if(c&&z>.0)headOf(c,u.look);else if(z>-.45)u.look.set(0,TOP+.05,MID[i]);else{const f=players[(i+2)%4]||players[(i+1)%4];f&&i%2?headOf(f,u.look):u.look.copy(cam.position)}}}
 /* a tile travels and the hand goes with it; the arm lets go when the tile is out of reach */
 const flights=new Set();
-function fly(i,t,a,qa,b,qb,ms,arc){const g=tile3(t),u=players[i]&&players[i].userData,inv=seatM[i].clone().invert(),t0=performance.now();board.add(g);return new Promise(r=>{const f=now=>{const k=clamp((now-t0)/ms,0,1),e=ease(k);g.position.lerpVectors(a,b,e);g.position.y+=Math.sin(Math.PI*k)*arc;g.quaternion.copy(qa).slerp(qb,e);if(u){const l=PV.copy(g.position).applyMatrix4(inv);u.reach={x:l.x,y:l.y,z:Math.max(l.z,8.5),g:.4}}if(k>=1||f.stop){flights.delete(f);dropTile(g);r()}};flights.add(f)})}
+function fly(i,t,a,qa,b,qb,ms,arc,fa=1,fb=1){const g=tile3(t),u=players[i]&&players[i].userData,inv=seatM[i].clone().invert(),t0=performance.now();board.add(g);return new Promise(r=>{const f=now=>{const k=clamp((now-t0)/ms,0,1),e=ease(k);g.position.lerpVectors(a,b,e);g.position.y+=Math.sin(Math.PI*k)*arc;g.quaternion.copy(qa).slerp(qb,e);g.scale.setScalar(fa+(fb-fa)*e);if(u){const l=PV.copy(g.position).applyMatrix4(inv);u.reach={x:l.x,y:l.y,z:Math.max(l.z,8.5),g:.4}}if(k>=1||f.stop){flights.delete(f);dropTile(g);r()}};flights.add(f)})}
 const reachTo=async(i,w,ms)=>{const u=players[i]&&players[i].userData;if(!u)return;const l=w.clone().applyMatrix4(seatM[i].clone().invert());u.reach={x:l.x,y:l.y,z:Math.max(l.z,8.5),g:.1};await wait(ms)};
 const lidQ=(i)=>quat(i*Math.PI/2,Math.PI/2-.12);
 async function act(i,a,commit){const ry=i*Math.PI/2;
  if(a==='pass'){commit();return}
  if(a==='draw'){const n=(s.backDraws||0)+s.deck.length-1,w=wallAt(total()-1-n);await reachTo(i,w.p,300);const bonus=s.p[i].b.length;over={wall:-1,rack:i};commit();if(s.phase==='end')over={};layout();clack(.25);await fly(i,null,w.p,quat(w.r,0,true),rackAt(i,s.p[i].h.length-1),lidQ(i),520,1.6);over={};layout();if(s.p[i].b.length>bonus)chat(i,pickOne(['Flower!','Ooh, a flower.']))}
- else if(/^d\d/.test(a)){const from=rackAt(i,+a.slice(1));await reachTo(i,from,240);over={pond:i};commit();const t=s.last?s.last.t:s.p[i].d[s.p[i].d.length-1],k=Math.max(0,s.p[i].d.length-1),q=pondAt(i,k);layout();await fly(i,t,from,lidQ(i),at(i,q.x,q.y,q.z),quat(ry+q.r),560,2.2);over={};layout();clack(.95);await wait(90);if(Math.random()<.26)chat(i,pickOne(SAY[s.pics[i]]))}
- else if(s.phase==='claim'&&a!=='win'){const by=s.last.by,t=s.last.t,q=pondAt(by,Math.max(0,s.p[by].d.length-1)),from=at(by,q.x,TD/2,q.z);speak(i,a==='pong'?'Pong!':a==='kong'?'Kong!':'Chow!',1);const rob=s.rob;if(!rob)await reachTo(i,from,380);over={meld:i};commit();if(s.phase==='end')over={};layout();await fly(i,t,from,quat(by*Math.PI/2+q.r),at(i,6,TD/2,RACK),quat(ry),620,2);over={};layout();clack(1);setTimeout(()=>clack(.6),90)}
+ else if(/^d\d/.test(a)){const from=rackAt(i,+a.slice(1));await reachTo(i,from,240);over={pond:i};commit();const t=s.last?s.last.t:s.p[i].d[s.p[i].d.length-1],k=Math.max(0,s.p[i].d.length-1),q=pondAt(i,k);layout();await fly(i,t,from,lidQ(i),at(i,q.x,q.y,q.z),quat(q.r),560,2.2,1,q.f);over={};layout();clack(.95);await wait(90);if(Math.random()<.26)chat(i,pickOne(SAY[s.pics[i]]))}
+ else if(s.phase==='claim'&&a!=='win'){const by=s.last.by,t=s.last.t,q=pondAt(by,Math.max(0,s.p[by].d.length-1)),from=at(by,q.x,q.y,q.z);speak(i,a==='pong'?'Pong!':a==='kong'?'Kong!':'Chow!',1);const rob=s.rob;if(!rob)await reachTo(i,from,380);over={meld:i};commit();if(s.phase==='end')over={};layout();await fly(i,t,from,quat(q.r),at(i,6,TD/2,RACK),quat(ry),620,2,rob?1:q.f,1);over={};layout();clack(1);setTimeout(()=>clack(.6),90)}
  else if(a==='win'){const self=s.phase==='play';commit();layout();speak(i,self?'自摸! Self-draw!':'胡! Hu!',1);clack(1);[120,210,330].forEach(m=>setTimeout(()=>clack(.8),m));party()}
  else{commit();speak(i,'Kong!',1);layout();clack(1);await wait(600)}
  letGo(i)}
@@ -2554,7 +2573,7 @@ function camera(dt,tm){const narrow=clamp(1.6/asp,1,2.6),k=Math.pow(narrow,.62);
 {let d=null;const P=new Map();let pin=0,z0=1;cv.style.touchAction='pan-y';cv.addEventListener('pointerdown',e=>{if(e.isPrimary)P.clear();P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size===2){const[a,b]=[...P.values()];pin=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=zoom}try{cv.setPointerCapture(e.pointerId)}catch{}});
  cv.addEventListener('pointermove',e=>{const q=P.get(e.pointerId);if(!q)return;if(!e.buttons){P.delete(e.pointerId);return}const dx=e.clientX-q[0],dy=e.clientY-q[1];q[0]=e.clientX;q[1]=e.clientY;lastInt=performance.now();if(P.size===2){const[a,b]=[...P.values()];zoom=clamp(z0*pin/Math.hypot(a[0]-b[0],a[1]-b[1]),.5,1.4)}else{oy-=dx*.006;op-=dy*.004}});
  for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>P.delete(e.pointerId))}
-const WIND=['East','South','West','North'];let tags=[],bub=[];
+const WIND='東南西北';let tags=[],bub=[];
 function frameTags(){el('tags').innerHTML='';el('bubbles').innerHTML='';bub=[];tags=[0,1,2,3].map(i=>{const e=document.createElement('button');e.className='tag';if(s.seat[i]>=0)e.dataset.a='detail'+s.seat[i];e.innerHTML='<span></span><small></small><u><i></i><i></i><i></i></u>';e.firstChild.textContent=s.names[i];el('tags').append(e);return e})}
 function hud(){tags.forEach((e,i)=>{if(empty(i))return;e.classList.toggle('turn',turnNow===i);e.children[1].textContent=WIND[s.winds[i]]+' · '+scores[i]});el('info').textContent=s.phase==='end'?'':s.deck.length+' tiles left'}
 // the newest discard: pops up large, then stays in the middle of the table until the next one, or goes when it is claimed
