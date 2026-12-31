@@ -618,6 +618,20 @@ select option{background:#202753}
 .game.myturn .choices{border-radius:14px;box-shadow:0 0 0 3px #ffd45e,0 0 18px #ffd45e88}
 @media(max-width:700px){.turnflag{font-size:16px;padding:5px 14px;bottom:6px}.game.myturn .choices{box-shadow:0 0 0 2px #ffd45e,0 0 12px #ffd45e88}}
 @media(prefers-reduced-motion:reduce){#k3 *,.turnflag{animation:none!important}}
+/* phones held upright: thumb-sized buttons, readable text */
+@media(max-width:700px) and (orientation:portrait){
+.game.design3 nav .icon{width:min(44px,12vw);min-width:min(44px,12vw);min-height:44px}.game.design3 nav .icon svg{width:21px}.game.design3 nav button{min-height:44px}
+.match small,.game.design3 .portrait small,.scorehint{font-size:12px}
+.game #views button{min-height:44px;min-width:46px;padding:4px}
+.game #k3 .tag:after,.game.design3 .myline .portrait:after{content:"";position:absolute;inset:-7px}.game.design3 .myline .portrait{position:relative}
+.game button.myfan:not(.x){min-height:44px}
+.game.design3 .choices{min-height:56px}
+.game.design3.myturn .choices{padding:4px}.game.design3.myturn .choices>div{flex:1}
+.game.design3.myturn .choices button{flex:1 1 28%;min-height:48px;font-size:17px;padding:6px 8px}
+.game.design3.myturn .choices:has(button:nth-child(4)) button{font-size:15px;min-height:44px}
+.game.design3.myturn .choices:not(:has(button:disabled))>strong{display:none}
+.landing .icon{width:44px;height:44px;min-width:44px;min-height:44px}.landing .profileBtn,.landing .lineinfo button,.landing .modeSwitch button{min-height:44px}.landing .edition{font-size:12px;letter-spacing:2px}
+}
 .design3.t3{--text:#fff3d8;--btn:#262b63;--muted:#d3d6f7;--detail:#ffb37a;--base:#6a5acd;background:#12143a}.dotStyle.s3{background:#ffb37a}
 .design3.t4{--text:#ffe7c2;--btn:#74201a;--muted:#f3cdb0;--detail:#f2c14e;--base:#d3262b;background:#3a0d0b}.dotStyle.s4{background:#f2c14e}
 .design3.t5{--text:#fffdf4;--btn:#2b5f52;--muted:#cfe3d8;--detail:#f0c25a;--base:#1f7a5c;background:#17352e}.dotStyle.s5{background:#f0c25a}
@@ -1476,8 +1490,18 @@ function modal(title,html){
  if(!online)clearTimeout(timer)
 }
 function closeModal(){shade.innerHTML='';app.inert=false;if(!online&&state)schedule()}
+let wake=null,waking=false
+async function awake(){
+ if(!(state||online)||document.hidden){const w=wake;wake=null;w?.release().catch(()=>{});return}
+ if(wake||waking||!navigator.wakeLock)return
+ waking=true
+ try{const w=wake=await navigator.wakeLock.request('screen');w.addEventListener('release',()=>{if(wake===w)wake=null})}catch{}
+ waking=false
+ if(!(state||online)||document.hidden)awake()
+}
+document.addEventListener('visibilitychange',awake)
 function home(){
- paused=false;state=null;me=0;selected=-1;prevId=-1;clearTimeout(timer);closeModal()
+ paused=false;state=null;me=0;selected=-1;prevId=-1;clearTimeout(timer);closeModal();awake()
  const saved=read('solo'),resume=read('room')
  const arrow='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10H17M11 4L17 10L11 16"/></svg>'
  const pen='<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13L14 2L18 6L7 17L2 18Z M12 4L16 8"/></svg>'
@@ -1581,6 +1605,7 @@ document.addEventListener('visibilitychange',()=>{if(!online)schedule()})
 const WINDS='東南西北'
 const shortTile=t=>t===0?'1 dot':t<27?(t%9+1)+[' dots',' bam',' wan'][Math.floor(t/9)]:['East','South','West','North','Red','Green','White','Fly'][t-27]||label(t)
 function render(fresh=false){
+ awake()
  dressScene()
  const s=state,p=s.p[me],i=actor(s),mine=i===me,n=s.r.n,last=s.last,canPace=!online||host
  if(s.phase==='end'&&is3D()&&fresh&&$('table3d')){
@@ -1714,9 +1739,10 @@ function failure(e){
  if(/auth\//.test(msg))msg='Sign-in failed. Enable Anonymous Authentication and check the project’s web app configuration.'
  modal('Room unavailable','<p>'+escapeHTML(msg.slice(0,190))+'</p><div class="pair">'+B('setup','Firebase setup')+B('close','Back','gold')+'</div>')
 }
-function joinForm(){
- modal('Join family room','<label>Your name<input id="guestName" maxlength="14" size="12" value="'+escapeHTML(name)+'"></label><p>Ask the host for the four-digit room code.</p><input inputmode="numeric" id="code" maxlength="4" placeholder="0000" style="font-size:30px;letter-spacing:7px;text-align:center" autocomplete="off">'+B('enter','Join room','gold'))
- $('code').focus()
+function joinForm(code=''){
+ modal('Join family room','<label>Your name<input id="guestName" maxlength="14" size="12" placeholder="Your name" value="'+(read('name')?escapeHTML(name):'')+'"></label><p>Ask the host for the four-digit room code.</p><input inputmode="numeric" id="code" maxlength="4" placeholder="0000" style="font-size:30px;letter-spacing:7px;text-align:center" autocomplete="off">'+B('enter','Join room','gold'))
+ $('code').value=code
+ $(code?'guestName':'code').focus()
 }
 function ownSeat(){return {uid,name,pic}}
 async function begin(code='',resume=false){
@@ -1755,7 +1781,7 @@ async function begin(code='',resume=false){
   }
   if(k!==attempt)return
   expiryTimer=setTimeout(()=>{save('room',null);failure(Error('This 10-hour room has expired. Create another room.'))},Math.max(1,until-now))
-  base=ref;host=owner===uid;online=true;me=0;prevId=-1;closeModal()
+  base=ref;host=owner===uid;online=true;awake();me=0;prevId=-1;closeModal()
   room=initial||{code}
   listen('status','value',s=>{if(!s.exists()){save('room',null);detach();home();notify('This room has closed.')}})
   if(host){
@@ -1799,7 +1825,7 @@ function mask(data,i){
 function showRoom(){
  state=room.s
  if(state){changed(room.action);return}
- app.innerHTML='<div class="home"><section class="panel" style="margin:auto;max-height:none"><div class="tag">'+room.r.n+' players · '+room.r.min+' fan · '+room.r.hands+' hands</div><h2>Family room</h2><div class="bar seat"><div class="roomcode">'+room.code+'</div>'+B('copy',icon('copy')+'Copy')+'</div><div class="column">'+seq(room.r.n).map(i=>{
+ app.innerHTML='<div class="home"><section class="panel" style="margin:auto;max-height:none"><div class="tag">'+room.r.n+' players · '+room.r.min+' fan · '+room.r.hands+' hands</div><h2>Family room</h2><div class="bar seat"><div class="roomcode">'+room.code+'</div>'+B('copy',icon('copy')+'Copy')+'</div>'+B('share','Share room link','gold')+'<div class="column">'+seq(room.r.n).map(i=>{
   let p=room.seats[i]
   return '<div class="seat bar"><div class="flex">'+(p?face(p.pic)+escapeHTML(p.name):'Open seat')+'</div>'+(i===0?'<small>Host</small>':p&&host?B('replace'+i,'Remove','ghost'):'<small>'+(p?'Ready':'AI if empty')+'</small>')+'</div>'
  }).join('')+'</div><p class="note">'+(host?'Share this code only with family. Check names before starting. Keep this screen open during play. Empty seats will be filled by computers.':'The host starts the game. Stay on this screen until the first hand.')+'</p>'+(host?B('deal','Start game','gold'):'')+B('exit',host?'Close room':'Leave room','ghost')+'</section></div>'
@@ -1924,6 +1950,11 @@ function handle(a){
   else processHost({kind:'remove',i})
  }
  if(a.startsWith('confirm')){closeModal();processHost({kind:'remove',i:+a.slice(7)})}
+ if(a==='share'){
+  const url=location.href.split(/[?#]/)[0]+'?room='+room.code,copy=()=>navigator.clipboard?.writeText(url).then(()=>notify('Room link copied')).catch(()=>notify('Room code '+room.code))||notify('Room code '+room.code)
+  if(navigator.share)navigator.share({title:'Mahjong Kakis',text:'Join my mahjong table. Room '+room.code,url}).catch(e=>{if(e.name!=='AbortError')copy()})
+  else copy()
+ }
  if(a==='copy')navigator.clipboard?.writeText(room.code).then(()=>notify('Room code copied')).catch(()=>notify('Room code '+room.code))||notify('Room code '+room.code)
 }
 document.addEventListener('click',e=>{
@@ -1934,10 +1965,12 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&shade.innerHTML)handle('close')
- if(e.key==='Enter'&&e.target.id==='code')handle('enter')
+ if(e.key==='Enter'&&(e.target.id==='code'||e.target.id==='guestName'))handle('enter')
  if(e.key==='Enter'&&e.target.id==='nickname')handle('saveProfile')
 })
 home()
+{const invite=new URLSearchParams(location.search).get('room')
+if(/^\d{4}$/.test(invite||'')){history.replaceState(null,'',location.pathname);if(String(read('room')?.code)===invite)begin(invite);else joinForm(invite)}}
 </script>
 <script>window.KOPI_BOOT=API=>{
 const THREE=(function(){const exports={},module={};/**
@@ -2562,9 +2595,10 @@ const ROOT=document.createElement('div');ROOT.id='k3';ROOT.className='kopi';ROOT
 const el=q=>ROOT.querySelector('#'+q),VIEWS=['Table','Seat','Room'];let viewN=API.view||0,oy=0,op=0,zoom=1,lastInt=0,snap=true;
 VIEWS.forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>{viewN=i;oy=op=0;zoom=1;API.saveView&&API.saveView(i);marks()};el('views').append(b)});
 const marks=()=>[...el('views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===viewN));marks();
-const cp=new V3(0,5,8),ct=new V3(0,1,0),tp=new V3(),tt=new V3();let asp=1.6;
+const cp=new V3(0,5,8),ct=new V3(0,1,0),tp=new V3(),tt=new V3();let asp=1.6,phone=false;
 function camera(dt,tm){const narrow=clamp(1.6/asp,1,2.6),k=Math.pow(narrow,.62);let p,l;
  if(viewN===0){const c=ROOM.cam||[0,5.75,5.95,0,1.2,-.7];p=new V3(c[0],c[1],c[2]).multiplyScalar(k);l=new V3(c[3],c[4],c[5])}
+ else if(viewN===1&&phone){p=new V3(0,6.7,3.75).multiplyScalar(clamp(.82/asp,.9,1.3));l=new V3(0,.9,-.3);p.add(l)} // phones look down on the discards, not across at the wall
  else if(viewN===1){p=new V3(0,3.15+.8*(k-1),4.25+3.2*(k-1));l=new V3(0,1.05,-.85)}
  else{p=new V3(3.6,4.4,9.4).multiplyScalar(Math.min(k,1.12));l=new V3(0,1.1,-1);if(performance.now()-lastInt>4000&&!still)oy+=dt*.06}
  const o=p.clone().sub(l),r0=o.length(),th=Math.atan2(o.x,o.z)+oy,ph=clamp(Math.acos(o.y/r0)+op,.2,1.46),r=Math.min(r0*zoom,11.6);tp.set(l.x+r*Math.sin(ph)*Math.sin(th),l.y+r*Math.cos(ph),l.z+r*Math.sin(ph)*Math.cos(th));tt.copy(l);if(!still)tp.y+=Math.sin(tm*.3)*.03;
@@ -2586,10 +2620,10 @@ const chat=(i,t)=>{if(s.ai[i])speak(i,t)};
 function place(){const w=cv.clientWidth,h=cv.clientHeight,set=(e,x,y)=>{e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`};
  const spot=(i,up)=>{const p=players[i];if(p&&p.visible){headOf(p,PV);PV.y+=up}else PV.copy(at(i,0,TOP+.5,HALFT));PV.project(cam);return[(PV.x+1)/2*w,(1-PV.y)/2*h]};
  tags.forEach((e,i)=>{const show=i>0&&!empty(i);e.style.display=show?'':'none';if(!show)return;const[x,y]=spot(i,.55),ew=e.offsetWidth/2+6;set(e,clamp(x,ew,w-ew),clamp(y,38,h-8))});
- const px=x=>{PV.set(x,TOP,0).project(cam);return[(PV.x+1)/2*w,(1-PV.y)/2*h]},[mx,my]=px(0),[ex,ey]=px(HALFT);el('thrown').style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%) scale(${clamp(Math.hypot(ex-mx,ey-my)/(w<700?130:215),.75,1.4)})`;
+ const px=x=>{PV.set(x,TOP,0).project(cam);return[(PV.x+1)/2*w,(1-PV.y)/2*h]},[mx,my]=px(0),[ex,ey]=px(HALFT);el('thrown').style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%) scale(${clamp(Math.hypot(ex-mx,ey-my)/(w<700?130:215),.75,w<700?1:1.4)})`;
  const now=performance.now();bub=bub.filter(b=>{if(now>b.end){b.e.remove();return false}const bw=b.e.offsetWidth/2+6,bh=b.e.offsetHeight+8,[x,y]=spot(b.i,.62);const side=b.i===1?-1:b.i===3?1:0;set(b.e,clamp(x+side*bw*.9,bw,w-bw),clamp(b.i?y+(side?34:-34):y,bh,h-6));return true})}
 let last=performance.now(),tm=0,shadowTick=0,fN=0,fT=0,low=false;const pxr=()=>low?1:Math.min(devicePixelRatio||1,1.75);
-new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;renderer.setPixelRatio(pxr());renderer.setSize(w,h,false);asp=cam.aspect=w/h;cam.updateProjectionMatrix();snap=true;for(const p of players)if(p)p.userData.m.setLod(w<700?1:0)}).observe(cv);
+new ResizeObserver(()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;renderer.setPixelRatio(pxr());renderer.setSize(w,h,false);asp=cam.aspect=w/h;phone=w<700;cam.updateProjectionMatrix();snap=true;for(const p of players)if(p)p.userData.m.setLod(w<700?1:0)}).observe(cv);
 renderer.shadowMap.autoUpdate=false;
 function tick(now){requestAnimationFrame(tick);const raw=(now-last)/1000,dt=Math.min(.05,Math.max(0,raw));last=now;flights.forEach(f=>f(now));if(!ROOT.isConnected||!s||!cv.clientWidth)return;tm+=dt;
  if(raw<.5&&!document.hidden){fN++;fT+=raw;if(fT>4){if(!low&&tm>6&&fN/fT<32){low=true;QL=2;renderer.setPixelRatio(1);renderer.setSize(cv.clientWidth,cv.clientHeight,false)}API.fps=fN/fT;fN=fT=0}}
@@ -2618,7 +2652,7 @@ let scores=[0,0,0,0],kopi=null;const seatOf=(st,me,i)=>{const n=st.r.n,k=(i-me+n
 // Hidden tiles go in as blanks, so the 3D scene never holds another player's hand.
  const view=(st,me)=>{const on=i=>i==null||i<0?-1:seatOf(st,me,i),v={sig:[st.id,st.round,...st.p[me].h].join(),id:st.id,phase:st.phase,turn:on(st.turn),drawn:st.drawn,rob:st.rob,last:st.last&&{by:on(st.last.by),t:st.last.t},actor:on(actor(st)),end:st.end&&{w:on(st.end.w)},deck:{length:st.deck.length},backDraws:st.backDraws||0,total:st.wallSize||(st.r.n===4?148:st.r.fly?84:80),p:[0,1,2,3].map(()=>({h:[],m:[],b:[],d:[]})),names:['','','',''],winds:[0,0,0,0],pics:[0,0,0,0],ai:[],seat:[-1,-1,-1,-1]};
   st.p.forEach((p,i)=>{const k=on(i);v.p[k]={h:st.phase==='end'&&st.end.w===i?[...p.h]:Array(p.h.length).fill(null),m:clone(p.m),b:[...p.b],d:[...p.d]};v.names[k]=i===me?'You':p.name;v.winds[k]=wind(st,i);v.pics[k]=p.pic||0;v.ai[k]=!!p.ai&&i!==me;v.seat[k]=i});scores=[0,0,0,0];st.p.forEach((p,i)=>scores[on(i)]=p.score);return v};
-const memo={get:()=>{try{return+localStorage.getItem('kakis3d.kopiView')||0}catch{return 0}},set:v=>{try{localStorage.setItem('kakis3d.kopiView',v)}catch{}}};
+const memo={get:()=>{try{const v=localStorage.getItem('kakis3d.kopiView');return v===null?+(innerWidth<700):+v||0}catch{return 0}},set:v=>{try{localStorage.setItem('kakis3d.kopiView',v)}catch{}}};
 return{get kopi(){return kopi},show(host,st,me,a,id){if(!kopi)kopi=KOPI_BOOT({say:SAY,clack,room:id,view:memo.get(),saveView:memo.set});else kopi.setRoom(id);const v=view(st,me);v.mine=[...st.p[me].h];host.append(kopi.root);return kopi.sync(v,a,scores)}}
 })();
 </script>
