@@ -612,7 +612,7 @@ select option{background:#202753}
 .panel:has(#guestName) .faces{grid-template-columns:repeat(6,1fr);gap:6px}.panel:has(#guestName) .faces button{font-size:12px;line-height:1.1;border-radius:10px;padding-bottom:6px}
 @media(max-width:560px) and (orientation:portrait){.panel:has(#guestName) .faces{grid-template-columns:repeat(3,1fr)}.panel:has(#guestName) .faces .face{aspect-ratio:1.5;background-size:300% 300%;background-position-y:4%}.panel:has(#guestName) .faces button:nth-child(n+4) .face{background-position-y:79%}}
 @media(orientation:landscape) and (max-height:480px){.panel:has(#guestName){padding:10px 16px;gap:7px}.panel:has(#guestName) p{display:none}.panel:has(#guestName) .faces .face{aspect-ratio:1.5;background-size:300% 300%;background-position-y:4%}.panel:has(#guestName) .faces button:nth-child(n+4) .face{background-position-y:79%}.panel:has(#guestName) :is(#code,#guestName,[data-a=enter]){min-height:44px;height:44px;padding-block:4px}}
-/* chow choices: the three tiles of each run, Fly in red */
+/* chow choices: the three tiles of each run, 飛 in red */
 .game .choices button.run{gap:4px}.run i{display:grid;place-items:center;min-width:25px;height:31px;border-radius:5px;background:#fffdf3;color:#1d3f6e;border:1px solid #b99a55;box-shadow:0 2px 0 #1f7a55;font:800 19px/1 Outfit,sans-serif}.run i.fly{color:#c3281f;background:#ffe9e2}.run span{margin-right:3px}
 @media(max-width:700px){.game.design3.myturn .choices:has(.run:nth-of-type(3)) button{flex:1 1 28%;padding:5px 3px}.game .choices:has(.run:nth-of-type(3)) .run span{display:none}.run i{min-width:23px;height:29px;font-size:18px}}
 /* the menu: title on top, the table in the middle, one big round Play in a card at the bottom */
@@ -1131,7 +1131,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 // Mahjong Kakis • Malaysian family rules
 const seq=n=>Array.from({length:n},(_,i)=>i),sort=a=>a.sort((x,y)=>x-y),count=(a,t)=>a.filter(x=>x===t).length,clone=o=>JSON.parse(JSON.stringify(o))
 const types=n=>[...seq(n===3?9:27),...seq(n===3?8:7).map(x=>x+27)]
-const words=['East','South','West','North','Red dragon','Green dragon','White dragon','Fly','Plum','Orchid','Chrysanthemum','Bamboo flower','Spring','Summer','Autumn','Winter','Cat','Rat','Rooster','Worm','Fortune','Prosperity','Longevity','Joy']
+const words=['East','South','West','North','Red dragon','Green dragon','White dragon','飛','Plum','Orchid','Chrysanthemum','Bamboo flower','Spring','Summer','Autumn','Winter','Cat','Rat','Rooster','Worm','Fortune','Prosperity','Longevity','Joy']
 const label=t=>t===0?'1 dot':t<27?(1+t%9)+' '+['dots','bamboo','characters'][Math.floor(t/9)]:words[t-27]
 function options(n){return {n,min:n===3?5:1,max:n===3?10:5,fly:true,openFly:true,chow:true,double:true,keep:true,rob:true,hands:4}}
 function deal(r,players,prev){
@@ -1332,7 +1332,7 @@ function move(s,i,a){
  if(a.startsWith('swap')){
   let p=s.p[i],x=s.drawn,m=p.m.find(m=>m.kind==='pong'&&m.tiles[0]===x&&m.tiles.includes(34))
   m.tiles[m.tiles.indexOf(34)]=x;p.h[p.h.length-1]=34;s.drawn=34
-  log(s,p.name+' took back a Fly');return true
+  log(s,p.name+' took back a 飛');return true
  }
  let p=s.p[i]
  if(a==='win'){win(s,i,s.phase==='play');return true}
@@ -1386,7 +1386,15 @@ const I=(a,k,name)=>B(a,icon(k),'icon','aria-label="'+name+'" title="'+name+'"')
 const face=i=>'<span aria-hidden="true" class="face f'+i+'"></span>'
 const icons=['東','南','西','北','中','發','▯','飛','🌸','🪻','🌼','🎋','🌱','☀️','🍁','❄️','🐈','🐀','🐓','🐛','福','禄','寿','喜']
 const matrix=[[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8],[0,1,2,4,6,7,8],[0,2,3,5,6,8,9,10],[0,1,2,3,4,5,6,7,8]]
+// each dot: colour, x, y, and its size
+const G='#0b5c3d',R='#c4202e',K='#1a1d27',pair=(c,y,r)=>[[c,40-r,y,r],[c,40+r,y,r]],trio=(c,y)=>[18,40,62].map(x=>[c,x,y,10.7])
+const DOTS=[,[[G,40,27,17],[K,40,73,17]],[[G,21,22,14],[R,40,50,14],[K,59,78,14]],[[K,23,28,12.5],[G,57,28,12.5],[G,23,72,12.5],[K,57,72,12.5]],[[K,22,24,12.5],[G,58,24,12.5],[R,40,50,12.5],[G,22,76,12.5],[K,58,76,12.5]],
+ [...pair(G,21,11.5),...pair(R,58,11.5),...pair(R,81,11.5)],[[G,19,15,10.6],[G,40,25,10.6],[G,61,35,10.6],...pair(R,61,11),...pair(R,83,11)],[16.5,38.5,61,83].flatMap(y=>pair(K,y,11)),[...trio(G,20),...trio(R,50),...trio(K,80)]]
+const spin=(n,d)=>seq(n).map(i=>'<path transform="rotate('+i*360/n+')" d="'+d+'"/>').join('')
+const dots=v=>'<svg viewBox="0 0 80 100">'+(v===1?'<g transform="translate(40 50)"><circle r="34" fill="'+G+'"/><circle r="30.2" fill="none" stroke="#fffaf0" stroke-width="2"/><g fill="none" stroke="#fffaf0" stroke-width="2.3" stroke-linecap="round">'+spin(12,'M-3.6 -16.5V-21.5A3.6 3.9 0 0 1 3.6 -21.5V-16.5')+'</g><circle r="14.4" fill="#fffaf0"/><circle r="12.6" fill="'+R+'"/><g fill="#fffaf0" transform="rotate(45)">'+spin(4,'M0 -1.6C-5.4 -5 -4 -10.4 0 -10.4S5.4 -5 0 -1.6Z')+'</g></g>'
+ :DOTS[v-1].map(([c,x,y,r])=>'<g transform="translate('+x+' '+y+') scale('+r+')"><circle r="1" fill="'+c+'"/><g fill="none" stroke="#fffaf0" stroke-width=".105"><circle r=".70"/><circle r=".36"/></g></g>').join(''))+'</svg>'
 function art(t){
+ if(t<9)return dots(t+1)
  let navy='#163b67',red='#b82622',green='#006943',v=t%9+1
  if(t===33)return '<svg viewBox="0 0 80 100"><rect x="15" y="14" width="50" height="72" rx="4" stroke="'+navy+'" stroke-width="5" fill="none"/><rect x="21" y="20" width="38" height="60" stroke="'+navy+'" stroke-width="2" fill="none"/></svg>'
  if(t>=35&&t<47)return '<i>'+icons[t-27]+'</i>'+(t<43?'<sup>'+((t-35)%4+1)+'</sup>':'')
@@ -1589,7 +1597,7 @@ function home(){
  const petals=seq(8).map(i=>'<i style="--k:'+i+'"></i>').join('')
  let person=B('profile',face(pic)+'<span>'+escapeHTML(name)+'<small>Change character</small></span>'+pen,'profileBtn','aria-label="Change character and display name"')
  let modes=[3,4].map(k=>B('mode'+k,'<span class="pips">'+seq(k).map(()=>'<i></i>').join('')+'</span>'+k+' Players',k===n?'on':'','aria-pressed="'+(k===n)+'"')).join('')
- let line=n===3?(r.fly?'84 tiles  ·  Fly jokers':'80 tiles  ·  No Fly'):'148 tiles  ·  All suits'
+ let line=n===3?(r.fly?'84 tiles  ·  飛 jokers':'80 tiles  ·  No 飛'):'148 tiles  ·  All suits'
  let solo=saved?B('resume',icon('play')+'<span>Resume<small>Hand '+saved.round+' of '+saved.r.hands+'</small></span>'+arrow,'gold playNow')+B('solo','Start new solo game','soloNew'):B('solo',icon('play')+'Play solo'+arrow,'gold playNow')
  app.innerHTML='<section class="landing lobby"><div class="scenery" aria-hidden="true"><div class="petals">'+petals+'</div></div><header>'+person+'<div class="row">'+I('help','help','How to play')+I('audio',sound||soundtrack.enabled&&soundtrack.volume?'sound':'mute','Table settings')+'</div></header><div class="launch"><div class="wordmark"><div class="edition"><span>家庭麻将</span> FAMILY EDITION</div><h1>Mahjong <i>Kakis</i></h1></div><div class="modeSwitch">'+modes+'</div><div class="lineinfo"><span>'+line+'  ·  '+r.min+' fan min.</span>'+B('rules',icon('rules')+'Rules','ghost','aria-label="House rules"')+'</div><div class="playblock">'+solo+'<div class="pair">'+B('create',icon('plus')+'Host room')+B('join',icon('join')+'Join room')+'</div>'+'<div class="prefs">'+B('pace',paceNames[speed])+B('audio','♫ Music')+'</div>'+(resume?B('rejoin','Reconnect to #'+escapeHTML(resume.code),'returnRoom'):'')+'</div></div></section>'
  showcase()
@@ -1629,11 +1637,11 @@ function profile(){
 }
 const setting=(k,t,checked)=>'<label>'+t+'<input id="'+k+'" type="checkbox" '+(checked?'checked':'')+'></label>'
 function rules(){
- modal(n+'-player rules','<div class="column"><label>Hands per match<input id="hands" type="number" min="1" max="32" value="'+r.hands+'"></label><label>Minimum fan<input id="min" type="number" min="0" max="20" value="'+r.min+'"></label><label>Fan limit<input id="max" type="number" min="1" max="20" value="'+r.max+'"></label>'+(n===3?setting('fly','Fly jokers 飛',r.fly)+setting('openFly','Allow Fly in Pong and Chow',r.openFly!==false):'')+setting('chow','Allow chow 吃',r.chow)+setting('double','Double self-draw points',r.double)+setting('keep','Winning dealer stays',r.keep)+setting('rob','Allow robbing an added kong',r.rob)+'</div><div class="note">Each mode saves its own rules. A room uses the host’s settings. High minimums can lead to more draws.</div><div class="pair">'+B('default','Reset')+B('saveRules','Save rules','gold')+'</div>')
+ modal(n+'-player rules','<div class="column"><label>Hands per match<input id="hands" type="number" min="1" max="32" value="'+r.hands+'"></label><label>Minimum fan<input id="min" type="number" min="0" max="20" value="'+r.min+'"></label><label>Fan limit<input id="max" type="number" min="1" max="20" value="'+r.max+'"></label>'+(n===3?setting('fly','飛 jokers',r.fly)+setting('openFly','Allow 飛 in Pong and Chow',r.openFly!==false):'')+setting('chow','Allow chow 吃',r.chow)+setting('double','Double self-draw points',r.double)+setting('keep','Winning dealer stays',r.keep)+setting('rob','Allow robbing an added kong',r.rob)+'</div><div class="note">Each mode saves its own rules. A room uses the host’s settings. High minimums can lead to more draws.</div><div class="pair">'+B('default','Reset')+B('saveRules','Save rules','gold')+'</div>')
 }
 function help(){
  let v=state?.r||r
- modal('How to play','<div class="note">'+v.n+' players · '+v.min+' fan minimum · '+v.max+' fan cap · '+v.hands+' hands<br>Chow '+(v.chow?'on':'off')+' · Self-draw ×'+(v.double?2:1)+' · Rob a kong '+(v.rob?'on':'off')+'</div><h3>Make four sets and a pair</h3>'+tiles([0,1,2,5,5,5,31,31,31,27,27,27,7,7],'smallset wrap')+'<p>The dealer starts with 14 tiles and discards first. Tap Draw on later turns. Bonus tiles and kongs draw replacements from the back of the wall. Tap a tile to select it, then press Discard. Tap the tile again to cancel. Tap any portrait for all their discards, bonuses and sets.</p><p><b>Chow 吃</b> is a run of three numbers in one suit, claimed only from the previous player. <b>Pong 碰</b> is three identical tiles. <b>Kong 槓</b> uses four identical tiles and earns a replacement draw. Pass to decline a claim.</p><p>Hu wins first, then Pong or Kong, then Chow. The nearest eligible seat wins ties. Passing one claim can offer another. The gold outline marks the latest discard. A choice waits for you. Open the pace menu for manual computer moves.</p>'+(v.n===3?tiles([0,8,27,30,31,32,33,...(v.fly?[34]:[])])+'<p>Only dots, winds, dragons and bonus tiles are used.'+(v.fly?' Gold Fly tiles complete groups or pairs, never a kong. '+(v.openFly!==false?'You can use one Fly for Chow or up to two for Pong. A natural Pong has priority. Draw the matching tile to recover a Fly from your own Pong.':'Only concealed sets and pairs may use Fly.')+'':'')+'</p>':tiles([2,12,20,27,31,43,44])+'<p>Use dots, bamboo, characters, winds and dragons. Animals, seasons and flowers give replacement draws.</p>')+'<h3>Family scoring</h3><p>Score 1 fan each for a self-draw, replacement win, robbed kong, kong, all sequences with a suited pair, half flush, each dragon triplet, seat wind or prevailing wind triplet. The round wind changes after a full dealer rotation. North also scores in three-player games. All triplets or seven pairs earn 2. Full flush earns 3. All honours, four wind sets or three dragon sets reach the cap.</p><p>Each animal, face and matching flower or season adds 1. The fourth flower and season also count with three players. A full flower or season set adds 1. With three players, a full animal or face set also adds 1. No bonus tiles earns '+(v.n===3?'the cap':'1')+'. Seven pairs may include two pairs of the same tile.</p><p>The discarder pays the winner’s capped fan in points (at least 1). For self-draw everyone else pays '+(v.double?'double':'that amount')+'. Points carry across hands. A draw pays nothing. '+(v.keep?'A winning dealer stays.':'The dealer rotates every hand.')+' Highest total wins.</p>'+B('close','Got it','gold'))
+ modal('How to play','<div class="note">'+v.n+' players · '+v.min+' fan minimum · '+v.max+' fan cap · '+v.hands+' hands<br>Chow '+(v.chow?'on':'off')+' · Self-draw ×'+(v.double?2:1)+' · Rob a kong '+(v.rob?'on':'off')+'</div><h3>Make four sets and a pair</h3>'+tiles([0,1,2,5,5,5,31,31,31,27,27,27,7,7],'smallset wrap')+'<p>The dealer starts with 14 tiles and discards first. Tap Draw on later turns. Bonus tiles and kongs draw replacements from the back of the wall. Tap a tile to select it, then press Discard. Tap the tile again to cancel. Tap any portrait for all their discards, bonuses and sets.</p><p><b>Chow 吃</b> is a run of three numbers in one suit, claimed only from the previous player. <b>Pong 碰</b> is three identical tiles. <b>Kong 槓</b> uses four identical tiles and earns a replacement draw. Pass to decline a claim.</p><p>Hu wins first, then Pong or Kong, then Chow. The nearest eligible seat wins ties. Passing one claim can offer another. The gold outline marks the latest discard. A choice waits for you. Open the pace menu for manual computer moves.</p>'+(v.n===3?tiles([0,8,27,30,31,32,33,...(v.fly?[34]:[])])+'<p>Only dots, winds, dragons and bonus tiles are used.'+(v.fly?' Gold 飛 tiles complete groups or pairs, never a kong. '+(v.openFly!==false?'You can use one 飛 for Chow or up to two for Pong. A natural Pong has priority. Draw the matching tile to recover a 飛 from your own Pong.':'Only concealed sets and pairs may use 飛.')+'':'')+'</p>':tiles([2,12,20,27,31,43,44])+'<p>Use dots, bamboo, characters, winds and dragons. Animals, seasons and flowers give replacement draws.</p>')+'<h3>Family scoring</h3><p>Score 1 fan each for a self-draw, replacement win, robbed kong, kong, all sequences with a suited pair, half flush, each dragon triplet, seat wind or prevailing wind triplet. The round wind changes after a full dealer rotation. North also scores in three-player games. All triplets or seven pairs earn 2. Full flush earns 3. All honours, four wind sets or three dragon sets reach the cap.</p><p>Each animal, face and matching flower or season adds 1. The fourth flower and season also count with three players. A full flower or season set adds 1. With three players, a full animal or face set also adds 1. No bonus tiles earns '+(v.n===3?'the cap':'1')+'. Seven pairs may include two pairs of the same tile.</p><p>The discarder pays the winner’s capped fan in points (at least 1). For self-draw everyone else pays '+(v.double?'double':'that amount')+'. Points carry across hands. A draw pays nothing. '+(v.keep?'A winning dealer stays.':'The dealer rotates every hand.')+' Highest total wins.</p>'+B('close','Got it','gold'))
 }
 const pts=x=>x>0?'+'+x:String(x)
 function summary(s,i){
@@ -1693,7 +1701,7 @@ function schedule(){
 }
 document.addEventListener('visibilitychange',()=>{if(!online)schedule()})
 const WINDS='東南西北'
-const shortTile=t=>t===0?'1 dot':t<27?(t%9+1)+[' dots',' bam',' wan'][Math.floor(t/9)]:['East','South','West','North','Red','Green','White','Fly'][t-27]||label(t)
+const shortTile=t=>t===0?'1 dot':t<27?(t%9+1)+[' dots',' bam',' wan'][Math.floor(t/9)]:['East','South','West','North','Red','Green','White','飛'][t-27]||label(t)
 function render(fresh=false){
  awake()
  dressScene()
@@ -1737,7 +1745,7 @@ function render(fresh=false){
   let dial='<div class="dial">'+order.map((j,k)=>'<span class="pointer side'+(k===n-1?3:k===n-2?2:k)+(i===j?' lit':'')+'">'+icons[wind(s,j)]+'</span>').join('')+'<b>'+s.deck.length+'</b><small>tiles left</small></div>'
   board='<div class="feltboard num'+n+'"><div class="middle">'+walls+dial+'</div>'+order.map((j,k)=>'<div class="station side'+(k===n-1?3:k===n-2?2:k)+'">'+(j===me?'':seat(j)+rack(j)+openSets(j))+pool(j)+'</div>').join('')+(n===3?'<div class="latest">'+recent+'</div>':'')+'</div>'
  }else{
-  let guide=mine?(s.phase==='draw'?'Draw one tile from the wall.':s.phase==='claim'?'Choose a set below or pass. A Fly can stand in for a missing tile when offered.':a.includes('win')?'Your hand qualifies. Choose Hu to win.':selected>=0?'Check the tile name, then press Discard. Tap it again to cancel.':'Pick a tile to discard. Keep pairs and runs of three.'):title(i)+(s.phase==='draw'?' will draw next.':s.phase==='claim'?' can claim a discard.':' is choosing a discard.')
+  let guide=mine?(s.phase==='draw'?'Draw one tile from the wall.':s.phase==='claim'?'Choose a set below or pass. A 飛 can stand in for a missing tile when offered.':a.includes('win')?'Your hand qualifies. Choose Hu to win.':selected>=0?'Check the tile name, then press Discard. Tap it again to cancel.':'Pick a tile to discard. Keep pairs and runs of three.'):title(i)+(s.phase==='draw'?' will draw next.':s.phase==='claim'?' can claim a discard.':' is choosing a discard.')
   let intro=style===2?'<div class="guide"><b>'+(mine?'Your move':'At the table')+'</b><p>'+guide+'</p></div>':''
   board='<div class="lanes"><div class="focus"><div class="latest">'+recent+'</div>'+intro+'<span class="counter">'+round+' round &nbsp; · &nbsp; '+countText+'</span></div><div class="strips">'+order.map(j=>'<div class="strip '+(i===j?'activeSeat':'')+'"><div>'+seat(j)+(j===me?'':rack(j))+'</div>'+pool(j)+(j!==me?openSets(j):'')+'</div>').join('')+'</div></div>'
  }
@@ -1749,13 +1757,13 @@ function render(fresh=false){
   let msg=({draw:'Draw tile',pass:'Pass',win:s.phase==='claim'?'Hu 胡':'Self-draw 自摸',pong:'Pong 碰',kong:'Kong 槓'})[x]
   if(x.startsWith('chow')){
    const c=combo(p.h,last.t,x),num=t=>t%9+1
-   return B('act:'+x,'<span>Chow</span>'+c.tiles.map(t=>'<i class="'+(t===34?'fly':'')+'">'+(t===34?'飛':num(t))+'</i>').join(''),'gold run','aria-label="Chow '+c.tiles.map(t=>t===34?'Fly':num(t)).join(' ')+'"')
+   return B('act:'+x,'<span>Chow</span>'+c.tiles.map(t=>'<i class="'+(t===34?'fly':'')+'">'+(t===34?'飛':num(t))+'</i>').join(''),'gold run','aria-label="Chow '+c.tiles.map(t=>t===34?'飛':num(t)).join(' ')+'"')
   }
   if(x==='pong'){
    let c=combo(p.h,last.t,x)
-   if(c?.flies)msg+=' +'+c.flies+' Fly'
+   if(c?.flies)msg+=' +'+c.flies+' 飛'
   }
-  return B('act:'+x,msg||(x.startsWith('swap')?'Recover Fly':'Kong '+shortTile(+x.replace(/\D/g,''))),x==='pass'?'':'gold')
+  return B('act:'+x,msg||(x.startsWith('swap')?'Recover 飛':'Kong '+shortTile(+x.replace(/\D/g,''))),x==='pass'?'':'gold')
  }
  let buttons=a.filter(x=>!/^d\d/.test(x)).map(action).join('')
  if(mine&&s.phase==='play')buttons+=B('act:d'+selected,'Discard'+(selected>=0?' · '+shortTile(p.h[selected]):''),'throw',selected<0?'disabled':'')
@@ -2957,14 +2965,14 @@ function tick(now){requestAnimationFrame(tick);if(menu&&now-last<30)return;const
  for(let i=FOLK.length-1;i>=0;i--){const p=FOLK[i];let r=p;while(r.parent)r=r.parent;if(r!==scene){FOLK.splice(i,1);continue}if(p.visible)updFolk(p,dt,tm)}
  renderer.render(scene,cam);place()}
 requestAnimationFrame(tick);
-let latest=null,line=Promise.resolve(),waiting=0;
+let latest=null,line=Promise.resolve(),waiting=0,table=0; // table counts new games, so a move still in the air from the last one is dropped
 const jump=v=>{over={};flights.forEach(f=>f.stop=true);[0,1,2,3].forEach(letGo);s=v;turnNow=v.actor;people(v);layout();hud();if(v.phase==='end'&&v.end.w>=0)party()};
 const people=v=>v.names.forEach((n,i)=>seat(i,v.pics[i]));
 setRoom(API.room);
 return{root:ROOT,setRoom,get room(){return ROOM.id},count:()=>({...renderer.info.memory,folk:FOLK.length,crowd:crowd.length,scene:scene.children.length}),cam,scene,renderer,players,info:()=>renderer.info.render,get s(){return s},setView(i){viewN=i;oy=op=0;zoom=1;snap=true;marks()},turn(a){oy=a;snap=true},slow(){low=true;QL=2},setMenu(on){if(menu!==on){menu=on;snap=true}},sync(v,a,sc){scores=sc;const pr=latest;if(pr&&pr.sig===v.sig)return;latest=v;
- const same=s&&['pics','names','seat'].every(k=>s[k].join()===v[k].join());if(!same){over={};s=v;people(v);frameTags();hud();layout()}
+ const same=s&&['pics','names','seat'].every(k=>s[k].join()===v[k].join());if(!same){table++;jump(v);frameTags();hud()}const mine=table;
  const step=same&&pr&&a&&v.id===pr.id+1&&pr.actor>=0;waiting++;
- line=line.then(async()=>{waiting--;if(!step||waiting>1||!ROOT.isConnected||document.hidden)return jump(v);s=pr;turnNow=pr.actor;hud();await act(pr.actor,a,()=>{s=v});letGo(pr.actor);turnNow=v.phase==='end'?v.end.w:v.actor;layout();hud()}).catch(e=>{console.error(e);jump(v)});return line}}
+ line=line.then(async()=>{waiting--;if(mine!==table)return;if(!step||waiting>1||!ROOT.isConnected||document.hidden)return jump(v);s=pr;turnNow=pr.actor;hud();await act(pr.actor,a,()=>{if(mine!==table)throw 0;s=v});if(mine!==table)return;letGo(pr.actor);turnNow=v.phase==='end'?v.end.w:v.actor;layout();hud()}).catch(e=>{if(mine!==table)return;console.error(e);jump(v)});return line}}
 };
 </script>
 <script>
