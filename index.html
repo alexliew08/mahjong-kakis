@@ -609,6 +609,9 @@ select option{background:#202753}
 .scenery #k3{border-radius:0}.scenery #k3>:not(canvas){display:none}
 .scenery.fade #k3{animation:k3fade .9s ease-out}@keyframes k3fade{from{opacity:0}}
 .scenery.live .petals{display:none}
+.panel:has(#guestName) .faces{grid-template-columns:repeat(6,1fr);gap:6px}.panel:has(#guestName) .faces button{font-size:12px;line-height:1.1;border-radius:10px;padding-bottom:6px}
+@media(max-width:560px) and (orientation:portrait){.panel:has(#guestName) .faces{grid-template-columns:repeat(3,1fr)}.panel:has(#guestName) .faces .face{aspect-ratio:1.5;background-size:300% 300%;background-position-y:4%}.panel:has(#guestName) .faces button:nth-child(n+4) .face{background-position-y:79%}}
+@media(orientation:landscape) and (max-height:480px){.panel:has(#guestName){padding:10px 16px;gap:7px}.panel:has(#guestName) p{display:none}.panel:has(#guestName) .faces .face{aspect-ratio:1.5;background-size:300% 300%;background-position-y:4%}.panel:has(#guestName) .faces button:nth-child(n+4) .face{background-position-y:79%}.panel:has(#guestName) :is(#code,#guestName,[data-a=enter]){min-height:44px;height:44px;padding-block:4px}}
 /* chow choices: the three tiles of each run, Fly in red */
 .game .choices button.run{gap:4px}.run i{display:grid;place-items:center;min-width:25px;height:31px;border-radius:5px;background:#fffdf3;color:#1d3f6e;border:1px solid #b99a55;box-shadow:0 2px 0 #1f7a55;font:800 19px/1 Outfit,sans-serif}.run i.fly{color:#c3281f;background:#ffe9e2}.run span{margin-right:3px}
 @media(max-width:700px){.game.design3.myturn .choices:has(.run:nth-of-type(3)) button{flex:1 1 28%;padding:5px 3px}.game .choices:has(.run:nth-of-type(3)) .run span{display:none}.run i{min-width:23px;height:29px;font-size:18px}}
@@ -1617,9 +1620,9 @@ function doMove(i,a){
  if(online){if(host)processHost({kind:i===0?'move':'bot',id:state.id,a},uid);else send({kind:'move',id:state.id,a});return}
  if(move(state,i,a))changed(a)
 }
+const portraits=()=>'<div class="faces">'+castNames.map((c,i)=>B('pic'+i,face(i)+'<span>'+c+'</span>',pic===i?'chosen':'','aria-pressed="'+(pic===i)+'"')).join('')+'</div>'
 function profile(){
- const portraits=castNames.map((c,i)=>B('pic'+i,face(i)+'<span>'+c+'</span>',pic===i?'chosen':'','aria-pressed="'+(pic===i)+'"')).join('')
- modal('Choose your character','<label class="editname">Display name<input id="nickname" maxlength="14" value="'+escapeHTML(name)+'"></label><div class="faces">'+portraits+'</div>'+B('saveProfile','Save profile','gold primary'))
+ modal('Choose your character','<label class="editname">Display name<input id="nickname" maxlength="14" value="'+escapeHTML(name)+'"></label>'+portraits()+B('saveProfile','Save profile','gold primary'))
 }
 const setting=(k,t,checked)=>'<label>'+t+'<input id="'+k+'" type="checkbox" '+(checked?'checked':'')+'></label>'
 function rules(){
@@ -1827,7 +1830,7 @@ function failure(e){
  modal('Room unavailable','<p>'+escapeHTML(msg.slice(0,190))+'</p><div class="pair">'+B('setup','Firebase setup')+B('close','Back','gold')+'</div>')
 }
 function joinForm(code=''){
- modal('Join family room','<label>Your name<input id="guestName" maxlength="14" size="12" placeholder="Your name" value="'+(read('name')?escapeHTML(name):'')+'"></label><p>Ask the host for the four-digit room code.</p><input inputmode="numeric" id="code" maxlength="4" placeholder="0000" style="font-size:30px;letter-spacing:7px;text-align:center" autocomplete="off">'+B('enter','Join room','gold'))
+ modal('Join family room','<label>Your name<input id="guestName" maxlength="14" size="12" placeholder="Your name" value="'+(read('name')?escapeHTML(name):'')+'"></label>'+portraits()+'<p>Ask the host for the four-digit room code.</p><input inputmode="numeric" id="code" maxlength="4" placeholder="0000" style="font-size:30px;letter-spacing:7px;text-align:center" autocomplete="off">'+B('enter','Join room','gold'))
  $('code').value=code
  $(code?'guestName':'code').focus()
 }
@@ -2025,7 +2028,7 @@ function handle(a){
  if(a==='enter'){
   let code=$('code').value.trim()
   if(!/^\d{4}$/.test(code))return notify('Enter the four-digit code')
-  name=$('guestName').value.trim()||'Guest';save('name',name)
+  name=$('guestName').value.trim()||'Guest';save('name',name);pic=+document.querySelector('.faces .chosen').dataset.a.slice(3);save('pic',pic)
   begin(code)
  }
  if(a==='rejoin'){paused=false;begin(read('room').code,true)}
