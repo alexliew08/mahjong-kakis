@@ -685,14 +685,14 @@ select option{background:#202753}
 .design3.t10{--text:#f4fbf2;--btn:#2f6a5a;--muted:#cfe4d8;--detail:#f4b4c6;--base:#4aa08a;background:#17352e}.dotStyle.s10{background:#f4b4c6}
 .waitroom .seat .flex{min-width:0;gap:10px}.waitroom .seat .flex>span{min-width:0;line-height:1.25;overflow-wrap:anywhere}.waitroom .seat small{display:block;font-size:13px;opacity:.85}
 .waitroom .isReady{box-shadow:inset 0 0 0 2px #35b57c}.waitroom .isReady small{font-weight:700;opacity:1}
-.waitroom button{min-height:44px}.waitroom .readyOn{background:#1f7a55;color:#fff}
+.waitroom.waitroom{overflow:visible}.waitroom>[data-a=ready],.waitroom>[data-a=deal]{position:sticky;bottom:10px;z-index:2;min-height:52px;font-size:18px;box-shadow:0 0 0 6px #1a1c42,0 6px 20px #0008}.waitroom button{min-height:44px}.waitroom .readyOn{background:#1f7a55;color:#fff}
 .chatBtn{min-height:44px;max-width:min(56vw,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.unread{display:inline-block;min-width:22px;padding:2px 6px;border-radius:99px;background:#d8322b;color:#fff;font-size:13px}
 .game.game .arena .chatBtn{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left));z-index:6;max-width:min(calc(50% - 34px),240px);border-radius:16px;background:#3f2719f2;color:#fff6df;border:0;padding:0 14px}
 #chatbox{position:fixed;z-index:9;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(400px,calc(100vw - 16px));height:min(46dvh,420px);min-height:190px;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;border-radius:18px;background:#fff6df;color:#35210f;box-shadow:0 10px 40px #000a}
 #chatbox .bar{min-height:44px}#chatbox .icon{color:#35210f;background:#ecd9ad;border:0}
 #chatlog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}#chatlog p{margin:0;max-width:85%;align-self:flex-start;padding:6px 12px;border-radius:14px;background:#ecd9ad;color:#35210f;font-size:16px;line-height:1.35;overflow-wrap:anywhere}#chatlog .mine{align-self:flex-end;background:#1f7a55;color:#fff}#chatlog small{display:block;font-size:12.5px;color:inherit;opacity:.85}#chatlog .quiet{align-self:center;background:none;text-align:center}#chatlog p:first-child{margin-top:auto}
 #chatbox form{display:flex;gap:8px}#chatText{flex:1;min-width:0;min-height:44px;font-size:16px;padding:0 12px;border:2px solid #a98550;border-radius:12px;background:#fff;color:#35210f}#chatbox form button{min-height:44px;padding:0 18px}
-#awaybox{position:fixed;z-index:8;top:122px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 20px));display:grid;gap:8px}#awaybox>div{padding:10px 14px;border-radius:16px;background:#fff6df;color:#35210f;box-shadow:0 6px 26px #0009;text-align:center}#awaybox p{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}#awaybox .count{font-variant-numeric:tabular-nums}#awaybox .pair{margin-top:9px;gap:8px}#awaybox button{min-height:44px;font-size:15px;padding:4px 8px}#awaybox button:not(.gold){background:#ecd9ad;color:#35210f;border:0}
+#awaybox{position:fixed;z-index:8;top:122px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 20px));display:grid;gap:8px}#awaybox>div{padding:10px 14px;border-radius:16px;background:#fff6df;color:#35210f;box-shadow:0 6px 26px #0009;text-align:center}#awaybox p{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}#awaybox .pair.one{grid-template-columns:1fr}#awaybox .count{font-variant-numeric:tabular-nums}#awaybox .pair{margin-top:9px;gap:8px}#awaybox button{min-height:44px;font-size:15px;padding:4px 8px}#awaybox button:not(.gold){background:#ecd9ad;color:#35210f;border:0}
 @media(max-width:800px){body:has(#chatbox) #awaybox{top:calc(min(46dvh,420px) + 16px)}}
 @media(orientation:landscape) and (max-height:520px){#awaybox,body:has(#chatbox) #awaybox{top:96px;left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}
 </style><!--
@@ -1640,7 +1640,7 @@ function changed(a){
  render(fresh);schedule()
 }
 function doMove(i,a){
- if(online){if(host)processHost({kind:i===0?'move':'bot',id:state.id,a},uid);else send({kind:'move',id:state.id,a});return}
+ if(online){if(host)processHost({kind:i===me?'move':'bot',id:state.id,a},uid);else send({kind:'move',id:state.id,a});return}
  if(move(state,i,a))changed(a)
 }
 const portraits=()=>'<div class="faces">'+castNames.map((c,i)=>B('pic'+i,face(i)+'<span>'+c+'</span>',pic===i?'chosen':'','aria-pressed="'+(pic===i)+'"')).join('')+'</div>'
@@ -1789,7 +1789,7 @@ function render(fresh=false){
  if(is3D())show3D(s)
 }
 function historyPanel(){
- modal('Table history','<div class="list">'+state.logs.map(l=>'<div class="bar">'+escapeHTML(l)+'</div>').join('')+'</div>'+(online&&host?'<h3>Manage seats</h3>'+room.seats.map((p,i)=>!i||!p.uid?'':B('replace'+i,'Replace '+escapeHTML(p.name)+' with AI')).join(''):''))
+ modal('Table history','<div class="list">'+state.logs.map(l=>'<div class="bar">'+escapeHTML(l)+'</div>').join('')+'</div>'+(online&&host?'<h3>Manage seats</h3>'+room.seats.map((p,i)=>i===me||!p.uid?'':B('replace'+i,'Replace '+escapeHTML(p.name)+' with AI')).join(''):''))
 }
 function audioSettings(){
  modal('Music & sound',musicPanel()+setting('snd','Tile & voice sounds',sound)+'<label>Voice calls<select id="voice">'+[['off','Off'],['zh','Mandarin'],['yue','Cantonese']].map(([k,v])=>'<option value="'+k+'" '+(voice===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><small>Voice calls need a matching voice on your device. Music choices save immediately.</small>'+B('saveAudio','Done','gold'))
@@ -1869,7 +1869,7 @@ function heard(before){
   clearTimeout(hintTimer);hintTimer=setTimeout(()=>{hint='';drawChat()},5000)
  }
  if(talking&&!saying)release()
- drawChat();sendChat();drawAway()
+ drawChat();sendChat();drawAway();watchNext()
 }
 function drawChat(){
  document.querySelectorAll('.chatBtn').forEach(b=>b.innerHTML=chatLabel())
@@ -1895,14 +1895,14 @@ function openChat(){
  drawChat();$('chatText').focus()
 }
 function detach(){
- $('awaybox')?.remove();clearTimeout(awayTimer);hostAway=false
+ $('awaybox')?.remove();clearTimeout(awayTimer);hostAway=false;heir=null;watched=''
  closeChat();saying=held=null;clearTimeout(talking);talking=0;unread=0;hint='';clearTimeout(hintTimer)
  attempt++;clearTimeout(expiryTimer);clearTimeout(guestTimer);clearTimeout(timer)
  subscriptions.forEach(f=>f());subscriptions=[];pending.clear()
  online=host=waiting=busy=connecting=false;base=null;room=null;state=null
 }
 function failure(e){
- if(online&&!host)base.child('inbox/'+uid).set(JSON.stringify({kind:'gone'})).catch(()=>{})
+ stepOut()
  let msg=e?.message||String(e)
  detach();home()
  if(/permission|denied/i.test(msg))msg='Room unavailable. Check the code, room expiry, and deployed Realtime Database rules.'
@@ -1933,43 +1933,47 @@ async function begin(code='',resume=false){
     if(k!==attempt)return
     if(old&&old>now)continue
     owner=uid;until=now+36000000
-    initial={code,r,seats:[ownSeat()],s:null,until,rev:1}
+    initial={code,r,seats:[ownSeat()],s:null,until,rev:1,h:0,next:await freeCode(code)}
     await timeout(ref.set({owner,until,status:'open',secret:JSON.stringify(initial),rev:1}),11000)
     break
    }
    if(!initial)throw Error('Could not reserve a code. Try again.')
   }else{
    if(!/^\d{4}$/.test(code))throw Error('Enter four digits.')
+   code=await latestRoom(code)
+   if(k!==attempt)return
    ref=db.ref('kakisV1/'+code)
    let info=await timeout(Promise.all(['owner','until','status'].map(key=>ref.child(key).once('value').then(s=>s.val()))),11000)
    ;[owner,until]=info
+   if(info[2]==='moved')throw Error('This room has closed.')
    if(!owner||until<=now)throw Error('Room not found or expired.')
    if(owner===uid)initial=parse((await ref.child('secret').once('value')).val())
    else {
-    prior=parse((await timeout(ref.child('views/'+uid).once('value'),7000)).val())
+    prior=opened(parse((await timeout(ref.child('views/'+uid).once('value'),7000)).val()))
     if(info[2]!=='open'&&(!prior||prior.error))throw Error('This game has already started.')
    }
   }
   if(k!==attempt)return
   expiryTimer=setTimeout(()=>{save('room',null);failure(Error('This 10-hour room has expired. Create another room.'))},Math.max(1,until-now))
-  base=ref;host=owner===uid;online=true;awake();me=0;prevId=-1;closeModal()
+  base=ref;host=owner===uid;online=true;awake();me=initial?.h||0;prevId=-1;closeModal()
   room=initial||{code}
   present()
-  listen('status','value',s=>{hostAway=s.val()==='away';if(hostAway&&host)present();drawAway();if(!s.exists()){save('room',null);detach();home();notify('This room has closed.')}})
+  listen('status','value',s=>{const was=hostAway;hostAway=s.val()==='away';if(hostAway&&!was)hostSince=clock();if(hostAway&&host)present();drawAway();if(!s.exists()){save('room',null);detach();home();notify('This room has closed.')}})
   if(host){
-   save('room',{code});showRoom()
+   save('room',{code});showRoom();watchNext()
    for(let type of ['child_added','child_changed'])listen('inbox',type,sn=>{
     let msg=parse(sn.val())
     if(msg&&typeof msg==='object'){queue(sn.key,msg);drain()}
    })
   }else{
-   app.innerHTML='<div class="home"><div class="panel" style="margin:auto"><h2>Room '+code+'</h2><p>Waiting for host…</p>'+B('leave','Back')+'</div></div>'
+   if(!prior||prior.error)app.innerHTML='<div class="home"><div class="panel" style="margin:auto"><h2>Room '+code+'</h2><p>Waiting for host…</p>'+B('leave','Back')+'</div></div>'
    listen('views/'+uid,'value',sn=>{
-    let v=parse(sn.val())
+    let v=opened(parse(sn.val()))
     if(!v)return
     if(v.error&&prior?.error&&prior.rev===v.rev){prior=null;return}
     if(v.error){save('room',null);detach();home();notify(v.error);return}
     if(v.rev<=room.rev)return
+    heir=v.heir||null;delete v.heir
     clearTimeout(guestTimer);waiting=false
     const before=room.seats&&(room.chat||[]),same=state&&me===v.me&&JSON.stringify(room.s)===JSON.stringify(v.s)
     room=v;me=v.me;save('room',{code});if(!same)showRoom()
@@ -2010,10 +2014,10 @@ function showRoom(){
  if(room.s&&!state)closeModal() // the game starts even if someone is still changing their name
  state=room.s
  if(state){changed(room.action);return}
- const mine=room.seats[me],late=room.seats.filter((p,i)=>i&&!p.ready).length
+ const mine=room.seats[me],late=room.seats.filter((p,i)=>i!==(room.h||0)&&!p.ready).length
  app.innerHTML='<div class="home"><section class="panel waitroom" style="margin:auto;max-height:none"><div class="tag">'+room.r.n+' players · '+room.r.min+' fan · '+room.r.hands+' hands</div><div class="bar"><h2>Family room</h2>'+chatButton()+'</div><div class="bar seat"><div class="roomcode">'+room.code+'</div>'+B('copy',icon('copy')+'Copy')+'</div>'+B('share','Share room link',host?'gold':'')+'<div class="column">'+seq(room.r.n).map(i=>{
   const p=room.seats[i]
-  return '<div class="seat bar'+(p?.ready?' isReady':'')+'"><div class="flex">'+(p?face(p.pic):'')+'<span>'+(p?escapeHTML(p.name):'Open seat')+'<small>'+(!p?'Computer plays if empty':i===0?'Host':p.away?'Lost connection':p.ready?'✓ Ready':'Not ready yet')+'</small></span></div>'+(i===me?B('profile','Change','','aria-label="Change your name or character"'):p&&host?B('replace'+i,'Remove','ghost'):'')+'</div>'
+  return '<div class="seat bar'+(p?.ready?' isReady':'')+'"><div class="flex">'+(p?face(p.pic):'')+'<span>'+(p?escapeHTML(p.name):'Open seat')+'<small>'+(!p?'Computer plays if empty':i===(room.h||0)?'Host':p.away?'Lost connection':p.ready?'✓ Ready':'Not ready yet')+'</small></span></div>'+(i===me?B('profile','Change','','aria-label="Change your name or character"'):p&&host?B('replace'+i,'Remove','ghost'):'')+'</div>'
  }).join('')+'</div><p class="note">'+(host?(late?'Waiting for '+late+(late===1?' player':' players')+' to tap Ready. ':'')+'Keep this screen open during play.':mine?.ready?'You are ready. The host starts the game.':'Tap Ready when you are set to play.')+'</p>'+(host?B('deal','Start game','gold'):B('ready',mine?.ready?'✓ Ready. Tap to undo':'Ready',mine?.ready?'readyOn':'gold','aria-pressed="'+!!mine?.ready+'"'))+B('exit',host?'Close room':'Leave room','ghost')+'</section></div>'
 }
 function drain(){
@@ -2028,9 +2032,9 @@ async function processHost(msg,id=uid){
  let k=attempt,d=clone(room),patch={},j=d.seats.findIndex(p=>p.uid===id),s=d.s
  try{
   d.action=''
-  const seat=d.seats[j]
-  if(j>0&&msg.kind==='gone'){seat.ready=false;if(!seat.away)seat.away=clock()+WAIT}
-  else if(j>0&&seat.away&&msg.kind!=='leave'){
+  const h=d.h||0,other=j>=0&&j!==h,seat=d.seats[j]
+  if(other&&msg.kind==='gone'){seat.ready=false;if(!seat.away)seat.away=clock()+WAIT}
+  else if(other&&seat.away&&msg.kind!=='leave'){
    seat.away=0
    if(s?.p[j].ai){s.p[j].ai=false;log(s,seat.name+' · back at the table')}
   }
@@ -2056,20 +2060,21 @@ async function processHost(msg,id=uid){
    let again=s.round>=s.r.hands
    d.s=deal(d.r,s.p.map(p=>({name:p.name,pic:p.pic,ai:p.ai})),again?null:s)
    d.s.id=s.id+1
-  }else if((msg.kind==='leave'&&j>0)||(id===uid&&msg.kind==='remove'&&msg.i>0)){
+  }else if((msg.kind==='leave'&&other)||(id===uid&&msg.kind==='remove'&&msg.i!==h)){
    let x=msg.kind==='leave'?j:msg.i,p=d.seats[x]
    if(p?.uid){
     patch['views/'+p.uid]=JSON.stringify({error:'Seat released.',rev:d.rev+1})
     if(s){d.seats[x].uid=null;s.p[x].ai=true}
-    else d.seats.splice(x,1)
+    else{d.seats.splice(x,1);if(x<h)d.h=h-1}
    }
   }
   d.rev++
   patch.rev=d.rev;patch.secret=JSON.stringify(d);patch.status=d.s?'playing':'open'
-  d.seats.forEach((p,i)=>{if(i&&p.uid)patch['views/'+p.uid]=mask(d,i)})
+  d.seats.forEach((p,i)=>{if(i!==(d.h||0)&&p.uid)patch['views/'+p.uid]=mask(d,i)})
+  armHost(d)
   await timeout(base.update(patch),12000)
   if(k!==attempt)return
-  const before=room.chat||[];room=d;busy=false
+  const before=room.chat||[];room=d;me=d.h||0;busy=false // removing someone in front moves the host's own seat
   if(state&&!['move','bot'].includes(msg.kind)&&JSON.stringify(state)===JSON.stringify(d.s)){state=room.s;schedule()}else showRoom()
   heard(before);drain()
  }catch(e){if(k===attempt)failure(e)}
@@ -2080,24 +2085,98 @@ const clock=()=>Date.now()+skew // the server's time, so everyone counts down to
 function present(){
  if(!online||!connected)return
  const note=JSON.stringify({kind:'gone'})
- if(host){will=base.child('status').onDisconnect();will.set('away').catch(()=>{});base.child('status').set(room.s?'playing':'open').catch(()=>{})}
+ if(host){armHost(room);base.child('status').set(room.s?'playing':'open').catch(()=>{})}
  else{will=base.child('inbox/'+uid).onDisconnect();will.set(note).catch(()=>{})}
 }
-let hostAway=false
-const missing=()=>online&&state&&state.phase!=='end'?room.seats.map((p,i)=>({i,p})).filter(({i,p})=>i!==me&&p.away&&!state.p[i].ai):[]
+let hostAway=false,hostSince=0,heir=null,taking=false,watched=''
+// what Firebase writes for a host who drops: the whole game, so that any player can carry it on
+const lastWords=d=>{
+ const o={status:'away'}
+ d.seats.forEach((p,i)=>{if(i!==(d.h||0)&&p.uid)o['views/'+p.uid]=JSON.stringify({heir:d,me:i,rev:d.rev+.5})})
+ return o
+}
+const opened=v=>v?.heir?{...parse(mask(v.heir,v.me)),rev:v.rev,heir:v.heir}:v
+function armHost(d){
+ const people=x=>x.seats.filter(p=>p.uid).length
+ if(will&&people(d)<people(room))will.cancel().catch(()=>{}) // someone left: their copy must not be sent
+ will=base.onDisconnect();will.update(lastWords(d)).catch(()=>{})
+}
+// leaving the table open behind the menu is a drop too, although the line itself stays up
+function stepOut(){
+ if(!online||!base)return
+ online=false // or this page would answer its own note and say it is still here
+ if(will){will.cancel().catch(()=>{});will=null}
+ if(host)base.update(lastWords(room)).catch(()=>{})
+ else base.child('inbox/'+uid).set(JSON.stringify({kind:'gone'})).catch(()=>{})
+}
+async function freeCode(not){
+ for(let z=0;z<6;z++){
+  const c=String(1000+Math.floor(Math.random()*9000)),until=(await timeout(db.ref('kakisV1/'+c+'/until').once('value'),6500)).val()
+  if(c!==not&&!(until>clock()))return c
+ }
+ return ''
+}
+const glance=path=>timeout(db.ref('kakisV1/'+path).once('value'),7000).then(x=>x.val()).catch(()=>null)
+const seated=async c=>{
+ const[owner,until]=await Promise.all([glance(c+'/owner'),glance(c+'/until')])
+ return !!owner&&until>clock()&&(owner===uid||!!await glance(c+'/views/'+uid))
+}
+// an old code leads to wherever the game has moved since
+async function latestRoom(code){
+ for(let hop=0;hop<8;hop++){
+  const v=parse(await glance(code+'/owner')===uid?await glance(code+'/secret'):await glance(code+'/views/'+uid)),next=(v?.heir||v)?.next
+  if(!next||!await seated(next))break
+  code=next
+ }
+ return code
+}
+function watchNext(){
+ const c=room?.next;if(!c||c===watched)return
+ watched=c
+ const k=attempt,ref=db.ref('kakisV1/'+c+'/owner'),cb=async s=>{
+  if(k!==attempt||!s.val()||s.val()===uid||!await glance(c+'/views/'+uid)||k!==attempt)return
+  if(host)base.child('status').set('moved').catch(()=>{})
+  moveTo(c)
+ }
+ ref.on('value',cb,()=>{});subscriptions.push(()=>ref.off('value',cb))
+}
+async function moveTo(code){
+ if(will){will.cancel().catch(()=>{});will=null}
+ save('room',{code});detach();await begin(code,true)
+ setTimeout(()=>{if(online&&room?.seats)notify(host?'You are the host now. Keep this screen open.':room.seats[room.h||0].name+' is the host now.')},1200)
+}
+async function takeover(){
+ if(taking||!heir?.next||!hostAway||host||!connected)return
+ taking=true
+ const k=attempt,old=heir,d=clone(heir)
+ try{
+  d.code=old.next;d.next=await freeCode(d.code);d.h=me;d.rev=1;d.action=''
+  // everyone else has to show up in the new room; the few extra seconds keep that from flashing up as a lost connection
+  d.seats.forEach((p,i)=>{p.away=i===me||!p.uid?0:p.away||(i===(old.h||0)?hostSince+WAIT:clock()+WAIT+5000)})
+  if(d.s){d.s.p[me].ai=false;log(d.s,d.seats[me].name+' · now the host')}
+  const views={};d.seats.forEach((p,i)=>{if(i!==me&&p.uid)views[p.uid]=mask(d,i)})
+  if(k!==attempt||!hostAway)return
+  await timeout(db.ref('kakisV1/'+d.code).set({owner:uid,until:old.until,status:d.s?'playing':'open',secret:JSON.stringify(d),rev:1,views}),11000)
+  if(k===attempt)moveTo(d.code)
+ }catch{if(k===attempt)notify('Could not take over. Someone else may be doing it.')}
+ finally{taking=false}
+}
+const missing=()=>online&&state&&state.phase!=='end'?room.seats.map((p,i)=>({i,p})).filter(({i,p})=>i!==me&&p.away&&p.away-clock()<WAIT+900&&!state.p[i].ai):[]
 function drawAway(){
  clearTimeout(awayTimer)
- const gone=missing();let html=hostAway&&!host&&online?'<div><p><b>The host lost connection.</b> The game carries on when they come back.</p></div>':''
+ const gone=hostAway?[]:missing();let html=!hostAway||host||!online?'':'<div><p><b>The host lost connection.</b> '+(heir?.next&&clock()-hostSince>15000?'You can take over so the game carries on.</p><div class="pair one">'+B('takeover','Take over as host','gold')+'</div>':'Waiting for them to come back.</p>')+'</div>'
  for(const{i,p}of gone){
-  const left=Math.ceil((p.away-clock())/1000),who='<b>'+escapeHTML(p.name)+'</b> '
+  const left=Math.min(WAIT/1000,Math.ceil((p.away-clock())/1000)),who='<b>'+escapeHTML(p.name)+'</b> '
   html+=left>0?'<div><p>'+who+'lost connection. Waiting <b class="count">'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'</b></p></div>'
    :'<div><p>'+who+'has not come back.</p><div class="pair">'+B('away-wait-'+i,'Keep waiting')+B('away-ai-'+i,'Let computer play','gold')+'</div></div>'
  }
  let box=$('awaybox')
- if(!html){box?.remove();return}
+ if(!html)box?.remove()
+ else{
  if(!box){box=document.createElement('section');box.id='awaybox';box.setAttribute('aria-label','Connection');document.body.append(box)}
  if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html} // only on a change, so a tap is never lost to a redraw
- if(gone.length)awayTimer=setTimeout(drawAway,500)
+ }
+ if(gone.length||hostAway||online&&state&&room.seats.some(p=>p.away))awayTimer=setTimeout(drawAway,500)
 }
 async function leave(){
  if(will){will.cancel().catch(()=>{});will=null}
@@ -2157,7 +2236,7 @@ function handle(a){
   if(!online)home()
   else modal(host?'Close this room?':'Leave the table?',(host?'<p>Closing ends the match for everyone. To resume later, keep the room and reconnect from this browser.</p>':'<p>A computer will take your seat if the match has started.</p>')+B('leave',host?'Close for everyone':'Leave room','gold')+B('pause','Back to menu · Keep seat')+B('close','Stay at table','ghost'))
  }
- if(a==='pause'){detach();home()}
+ if(a==='pause'){stepOut();detach();home()}
  if(a==='leave')leave()
  if(a==='next'){
   paused=false
@@ -2174,13 +2253,14 @@ function handle(a){
  }
  if(a==='rejoin'){paused=false;begin(read('room').code,true)}
  if(a==='chat')openChat()
+ if(a==='takeover')takeover()
  if(a.startsWith('away-')&&online){
   const msg={kind:a.includes('-ai-')?'ai':'wait',i:+a.split('-')[2]}
   if(host){if(busy)return notify('One moment. Tap again.');processHost(msg)}else send(msg)
  }
  if(a==='ready')sit(!room.seats[me].ready)
  if(a==='deal'){
-  const late=room.seats.filter((p,i)=>i&&!p.ready)
+  const late=room.seats.filter((p,i)=>i!==(room.h||0)&&!p.ready)
   if(late.length)return modal('Not everyone is ready','<p>Still waiting for '+late.map(p=>escapeHTML(p.name)).join(', ')+'.</p><div class="pair">'+B('close','Wait')+B('dealNow','Start anyway','gold')+'</div>')
  }
  if(a==='deal'||a==='dealNow'){closeModal();processHost({kind:'start'})}
