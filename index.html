@@ -1602,6 +1602,24 @@ function showcase(){
  // let the buttons appear before the heavier 3D work
  demoTimer=setTimeout(()=>{if(!on())return;host.classList.toggle('fade',first);draw();demoTimer=setTimeout(play,1500)},first?120:0)
 }
+const BUILD='8bc388a8af'
+let newest=BUILD
+async function checkVersion(){
+ if(document.hidden)return
+ try{
+  const v=(await (await fetch('version.txt',{cache:'no-store'})).text()).trim()
+  if(!/^[0-9a-f]{10}$/.test(v)||v===BUILD)return // a site without the file answers with the page itself
+  const first=v!==newest;newest=v
+  if(state||online){if(first)notify('A new version is ready. It loads when you return to the menu.')}
+  else freshen()
+ }catch{}
+}
+function freshen(){
+ if(newest===BUILD||state||online||shade.firstChild)return
+ try{if(sessionStorage.kakisTried===newest)return;sessionStorage.kakisTried=newest}catch{return} // once per version, never a loop
+ location.reload()
+}
+document.addEventListener('visibilitychange',checkVersion);window.addEventListener('pageshow',checkVersion);setInterval(checkVersion,600000)
 function home(){
  paused=false;state=null;me=0;selected=-1;prevId=-1;clearTimeout(timer);closeModal();awake()
  const saved=read('solo'),resume=read('room')
@@ -1613,7 +1631,7 @@ function home(){
  let line=n===3?(r.fly?'84 tiles  ·  飛 jokers':'80 tiles  ·  No 飛'):'148 tiles  ·  All suits'
  let solo=saved?B('resume',icon('play')+'<span>Resume<small>Hand '+saved.round+' of '+saved.r.hands+'</small></span>'+arrow,'gold playNow')+B('solo','Start new solo game','soloNew'):B('solo',icon('play')+'Play solo'+arrow,'gold playNow')
  app.innerHTML='<section class="landing lobby"><div class="scenery" aria-hidden="true"><div class="petals">'+petals+'</div></div><header>'+person+'<div class="row">'+I('help','help','How to play')+I('audio',sound||soundtrack.enabled&&soundtrack.volume?'sound':'mute','Table settings')+'</div></header><div class="launch"><div class="wordmark"><div class="edition"><span>家庭麻将</span> FAMILY EDITION</div><h1>Mahjong <i>Kakis</i></h1></div><div class="modeSwitch">'+modes+'</div><div class="lineinfo"><span>'+line+'  ·  '+r.min+' fan min.</span>'+B('rules',icon('rules')+'Rules','ghost','aria-label="House rules"')+'</div><div class="playblock">'+solo+'<div class="pair">'+B('create',icon('plus')+'Host room')+B('join',icon('join')+'Join room')+'</div>'+'<div class="prefs">'+B('pace',paceNames[speed])+B('audio','♫ Music')+'</div>'+(resume?B('rejoin','Reconnect to #'+escapeHTML(resume.code),'returnRoom'):'')+'</div></div></section>'
- showcase()
+ showcase();freshen()
 }
 // a hand saved as someone else carries on as the character chosen now; a computer player who already had it swaps
 function playAs(){
@@ -2019,7 +2037,7 @@ function showRoom(){
  app.innerHTML='<div class="home"><section class="panel waitroom" style="margin:auto;max-height:none"><div class="tag">'+room.r.n+' players · '+room.r.min+' fan · '+room.r.hands+' hands</div><div class="bar"><h2>Family room</h2>'+chatButton()+'</div><div class="bar seat"><div class="roomcode">'+room.code+'</div>'+B('copy',icon('copy')+'Copy')+'</div>'+B('share','Share room link',host?'gold':'')+'<div class="column">'+seq(room.r.n).map(i=>{
   const p=room.seats[i]
   return '<div class="seat bar'+(p?.ready?' isReady':'')+'"><div class="flex">'+(p?face(p.pic):'')+'<span>'+(p?escapeHTML(p.name):'Open seat')+'<small>'+(!p?'Computer plays if empty':i===(room.h||0)?'Host':p.away?'Lost connection':p.ready?'✓ Ready':'Not ready yet')+'</small></span></div>'+(i===me?B('profile','Change','','aria-label="Change your name or character"'):p&&host?B('replace'+i,'Remove','ghost'):'')+'</div>'
- }).join('')+'</div><p class="note">'+(host?(late?'Waiting for '+late+(late===1?' player':' players')+' to tap Ready. ':'')+'Keep this screen open during play.':mine?.ready?'You are ready. The host starts the game.':'Tap Ready when you are set to play.')+'</p>'+(host?B('deal','Start game','gold'):B('ready',mine?.ready?'✓ Ready. Tap to undo':'Ready',mine?.ready?'readyOn':'gold','aria-pressed="'+!!mine?.ready+'"'))+B('exit',host?'Close room':'Leave room','ghost')+'</section></div>'
+ }).join('')+'</div><p class="note">'+(host?(late?'Waiting for '+late+(late===1?' player':' players')+' to tap Ready. ':'')+'You are the host: tap Start game instead of Ready. Keep this screen open during play.':mine?.ready?'You are ready. The host starts the game.':'Tap Ready when you are set to play.')+'</p>'+(host?B('deal','Start game','gold'):B('ready',mine?.ready?'✓ Ready. Tap to undo':'Ready',mine?.ready?'readyOn':'gold','aria-pressed="'+!!mine?.ready+'"'))+B('exit',host?'Close room':'Leave room','ghost')+'</section></div>'
 }
 function drain(){
  if(!online||!host||!connected||busy||!pending.size)return
