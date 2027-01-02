@@ -683,6 +683,18 @@ select option{background:#202753}
 .design3.t8{--text:#f2ecff;--btn:#4a2470;--muted:#d2c4ee;--detail:#5ff4fa;--base:#ff2f7d;background:#120a22}.dotStyle.s8{background:#5ff4fa}
 .design3.t9{--text:#fff0d4;--btn:#7a4420;--muted:#ecd0a8;--detail:#ffc46a;--base:#e88a3a;background:#331f10}.dotStyle.s9{background:#ffc46a}
 .design3.t10{--text:#f4fbf2;--btn:#2f6a5a;--muted:#cfe4d8;--detail:#f4b4c6;--base:#4aa08a;background:#17352e}.dotStyle.s10{background:#f4b4c6}
+.waitroom .seat .flex{min-width:0;gap:10px}.waitroom .seat .flex>span{min-width:0;line-height:1.25;overflow-wrap:anywhere}.waitroom .seat small{display:block;font-size:13px;opacity:.85}
+.waitroom .isReady{box-shadow:inset 0 0 0 2px #35b57c}.waitroom .isReady small{font-weight:700;opacity:1}
+.waitroom button{min-height:44px}.waitroom .readyOn{background:#1f7a55;color:#fff}
+.chatBtn{min-height:44px;max-width:min(56vw,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.unread{display:inline-block;min-width:22px;padding:2px 6px;border-radius:99px;background:#d8322b;color:#fff;font-size:13px}
+.game.game .arena .chatBtn{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left));z-index:6;max-width:min(calc(50% - 34px),240px);border-radius:16px;background:#3f2719f2;color:#fff6df;border:0;padding:0 14px}
+#chatbox{position:fixed;z-index:9;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));width:min(400px,calc(100vw - 16px));height:min(46dvh,420px);min-height:190px;display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;border-radius:18px;background:#fff6df;color:#35210f;box-shadow:0 10px 40px #000a}
+#chatbox .bar{min-height:44px}#chatbox .icon{color:#35210f;background:#ecd9ad;border:0}
+#chatlog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px}#chatlog p{margin:0;max-width:85%;align-self:flex-start;padding:6px 12px;border-radius:14px;background:#ecd9ad;color:#35210f;font-size:16px;line-height:1.35;overflow-wrap:anywhere}#chatlog .mine{align-self:flex-end;background:#1f7a55;color:#fff}#chatlog small{display:block;font-size:12.5px;color:inherit;opacity:.85}#chatlog .quiet{align-self:center;background:none;text-align:center}#chatlog p:first-child{margin-top:auto}
+#chatbox form{display:flex;gap:8px}#chatText{flex:1;min-width:0;min-height:44px;font-size:16px;padding:0 12px;border:2px solid #a98550;border-radius:12px;background:#fff;color:#35210f}#chatbox form button{min-height:44px;padding:0 18px}
+#awaybox{position:fixed;z-index:8;top:122px;left:50%;transform:translateX(-50%);width:min(360px,calc(100vw - 20px));display:grid;gap:8px}#awaybox>div{padding:10px 14px;border-radius:16px;background:#fff6df;color:#35210f;box-shadow:0 6px 26px #0009;text-align:center}#awaybox p{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}#awaybox .count{font-variant-numeric:tabular-nums}#awaybox .pair{margin-top:9px;gap:8px}#awaybox button{min-height:44px;font-size:15px;padding:4px 8px}#awaybox button:not(.gold){background:#ecd9ad;color:#35210f;border:0}
+@media(max-width:800px){body:has(#chatbox) #awaybox{top:calc(min(46dvh,420px) + 16px)}}
+@media(orientation:landscape) and (max-height:520px){#awaybox,body:has(#chatbox) #awaybox{top:96px;left:auto;right:max(10px,env(safe-area-inset-right));transform:none}}
 </style><!--
 Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 
@@ -1654,7 +1666,7 @@ function details(i){
 }
 function endScreen(s){
  let e=s.end,p=s.p[e.w],done=s.round>=s.r.hands,top=Math.max(...s.p.map(x=>x.score))
- return '<div class="home"><section class="panel" style="margin:auto;max-height:none"><div class="tag">Hand '+s.round+' of '+s.r.hands+' · '+(p?e.self?'Self-draw':'Discard win':'Wall exhausted')+'</div><h2>'+(p?escapeHTML(p.name)+' wins!':'Draw')+'</h2>'+(p?tiles([...p.m.flatMap(m=>m.tiles),...p.h],'wrap smallset')+ '<div class="list">'+e.items.map(([k,v])=>'<div class="bar">'+k+'<b>+'+v+'</b></div>').join('')+'<div class="bar score">Total'+(e.raw>e.fan?' (capped)':'')+'<b>'+e.fan+' fan</b></div></div>':'')+'<h3>'+(done?'Final scores':'Match scores')+'</h3><div class="list">'+s.p.map((v,i)=>'<div class="bar"><div class="flex">'+face(v.pic)+escapeHTML(v.name)+(done&&v.score===top?' ✦':'')+'</div><span>'+pts(e.delta[i])+' &nbsp; <b class="score">'+v.score+' pts</b></span></div>').join('')+'</div>'+(!online||host?B('next',done?'Play again':'Next hand','gold'): '<p>Waiting for the host…</p>')+B('exit',online?'Leave room':'Home','ghost')+'</section></div>'
+ return '<div class="home"><section class="panel" style="margin:auto;max-height:none"><div class="tag">Hand '+s.round+' of '+s.r.hands+' · '+(p?e.self?'Self-draw':'Discard win':'Wall exhausted')+'</div>'+chatButton()+'<h2>'+(p?escapeHTML(p.name)+' wins!':'Draw')+'</h2>'+(p?tiles([...p.m.flatMap(m=>m.tiles),...p.h],'wrap smallset')+ '<div class="list">'+e.items.map(([k,v])=>'<div class="bar">'+k+'<b>+'+v+'</b></div>').join('')+'<div class="bar score">Total'+(e.raw>e.fan?' (capped)':'')+'<b>'+e.fan+' fan</b></div></div>':'')+'<h3>'+(done?'Final scores':'Match scores')+'</h3><div class="list">'+s.p.map((v,i)=>'<div class="bar"><div class="flex">'+face(v.pic)+escapeHTML(v.name)+(done&&v.score===top?' ✦':'')+'</div><span>'+pts(e.delta[i])+' &nbsp; <b class="score">'+v.score+' pts</b></span></div>').join('')+'</div>'+(!online||host?B('next',done?'Play again':'Next hand','gold'): '<p>Waiting for the host…</p>')+B('exit',online?'Leave room':'Home','ghost')+'</section></div>'
 }
 const styles=['Jade Hall','KL Nights','Tea House','Rooftop 3D','Reunion 3D','Kopitiam 3D','Mamak 3D','Shophouse 3D','Neon Parlour 3D','Kampung 3D','Garden 3D'],rooms=['rooftop','reunion','kopitiam','mamak','shophouse','parlour','kampung','garden'],is3D=()=>style>2,descriptions=['Green felt, a shrinking wall and a wind dial.','Night skyline, portrait seats and a large last discard.','Bright table, labelled tiles and step-by-step guidance.']
 const tracks=['Quiet Garden','Rain Café','Lanterns over KL','Rooftop Blue Hour','Reunion Dinner','Kopitiam Swing','Mamak Midnight','Rainy Shophouse','Neon Parlour','Kampung Veranda','Moon Gate Garden'],sources=['jadeScore','rainScore','nightScore','rooftopScore','reunionScore','kopitiamScore','mamakScore','shophouseScore','parlourScore','kampungScore','gardenScore']
@@ -1773,7 +1785,7 @@ function render(fresh=false){
  let hand='<div class="tiles hand" style="--cols:'+Math.min(7,p.h.length)+'">'+p.h.map((t,k)=>tile(t,'pick'+k,(selected===k?'chosen ':'')+(s.phase==='play'&&mine&&!s.opening&&s.drawn!==null&&k===p.h.length-1?'draw':'')).replace('</button>',(style===2?'<small>'+shortTile(t)+'</small>':'')+'</button>')).join('')+'</div>'
  let self='<div class="myline">'+(style===0||is3D()?seat(me):'<b>Your sets</b>')+openSets(me)+'<div class="scorehint">'+(style===0||is3D()?round+' round · ':'')+s.r.min+' fan min.</div></div>'
  let data=style===0&&n===4?'<div class="lastbar">'+recent+'</div>':''
- app.innerHTML='<section class="game design'+(is3D()?'3 t':'')+style+(my?' myturn':'')+'">'+top+'<div class="arena">'+board+(my?'<div class="turnflag'+(cue?' new':'')+'" role="status">Your turn'+(s.phase==='claim'?' · claim or pass':'')+'</div>':'')+fanPill(s)+'</div>'+self+'<div class="choices" aria-live="polite">'+data+'<strong>'+status+'</strong><div>'+buttons+'</div></div>'+hand+'</section>'
+ app.innerHTML='<section class="game design'+(is3D()?'3 t':'')+style+(my?' myturn':'')+'">'+top+'<div class="arena">'+board+chatButton()+(my?'<div class="turnflag'+(cue?' new':'')+'" role="status">Your turn'+(s.phase==='claim'?' · claim or pass':'')+'</div>':'')+fanPill(s)+'</div>'+self+'<div class="choices" aria-live="polite">'+data+'<strong>'+status+'</strong><div>'+buttons+'</div></div>'+hand+'</section>'
  if(is3D())show3D(s)
 }
 function historyPanel(){
@@ -1816,6 +1828,7 @@ async function connect(){
   db=firebase.database()
   db.ref('.info/connected').on('value',sn=>{
    connected=!!sn.val()
+   present()
    if(online&&state&&(state.phase!=='end'||!shade.innerHTML)){render();schedule()}
    if(online&&!connected)notify('Connection interrupted. Reconnecting…')
    if(connected&&online&&host)drain()
@@ -1828,12 +1841,68 @@ function listen(path,event,cb){
  ref.on(event,s=>{if(k===attempt)cb(s)},e=>{if(k===attempt)failure(e)})
  subscriptions.push(()=>ref.off(event))
 }
+// one message at a time; it also rides along with a move, because a player's inbox holds only the latest thing sent
+let saying=null,talking=0,held=null,unread=0,hint='',hintTimer
+const chatTag=read('chatTag')||Math.random().toString(36).slice(2,8);save('chatTag',chatTag)
+const myWords=c=>c.id.startsWith(chatTag)
+const queue=(id,msg)=>pending.set(id,msg.kind==='chat'&&pending.has(id)?{...pending.get(id),chat:msg.chat}:msg)
+const chatLabel=()=>hint?escapeHTML(hint):'💬 Chat'+(unread?' <b class="unread">'+unread+'</b>':'')
+const chatButton=()=>online?B('chat',chatLabel(),'chatBtn'):''
+function sendChat(){
+ if(!saying||!online)return
+ if(host){queue(uid,{kind:'chat',chat:saying});drain()}
+ else if(!waiting&&!talking&&connected){
+  talking=setTimeout(release,3000)
+  base.child('inbox/'+uid).set(JSON.stringify({kind:'chat',chat:saying,nonce:Date.now()})).catch(()=>{}) // kept, and sent again with the next update
+ }
+}
+// the host empties the inbox after reading it, so a move made right behind a message waits for that, or it would be wiped too
+function release(){
+ clearTimeout(talking);talking=0
+ const m=held;held=null;if(m)send(m)
+}
+function heard(before){
+ const old=new Set((before||[]).map(c=>c.id)),fresh=before?(room.chat||[]).filter(c=>!old.has(c.id)&&!myWords(c)):[]
+ if(saying&&(room.chat||[]).some(c=>c.id===saying.id))saying=null
+ if(fresh.length&&!$('chatbox')){
+  const c=fresh[fresh.length-1];unread+=fresh.length;hint=c.n+': '+c.t
+  clearTimeout(hintTimer);hintTimer=setTimeout(()=>{hint='';drawChat()},5000)
+ }
+ if(talking&&!saying)release()
+ drawChat();sendChat();drawAway()
+}
+function drawChat(){
+ document.querySelectorAll('.chatBtn').forEach(b=>b.innerHTML=chatLabel())
+ const list=$('chatlog');if(!list)return
+ const all=[...(room?.chat||[]),...(saying?[{...saying,late:true}]:[])]
+ list.innerHTML=all.map(c=>'<p class="'+(myWords(c)?'mine':'')+'"><small>'+(c.late?'Sending…':myWords(c)?'You':escapeHTML(c.n))+'</small>'+escapeHTML(c.t)+'</p>').join('')||'<p class="quiet">No messages yet. Everyone in this room can read what you write.</p>'
+ list.scrollTop=list.scrollHeight
+}
+function closeChat(){$('chatbox')?.remove()}
+function openChat(){
+ if($('chatbox'))return closeChat()
+ unread=0;hint=''
+ const box=document.createElement('section');box.id='chatbox';box.setAttribute('role','dialog');box.setAttribute('aria-label','Room chat')
+ box.innerHTML='<div class="bar"><b>Room chat</b>'+I('chat','close','Close chat')+'</div><div id="chatlog" role="log" aria-live="polite" tabindex="0"></div><form><input id="chatText" maxlength="100" placeholder="Message" aria-label="Message" autocomplete="off" enterkeyhint="send"><button class="gold">Send</button></form>'
+ document.body.append(box)
+ box.querySelector('form').addEventListener('submit',e=>{
+  e.preventDefault()
+  const t=$('chatText').value.trim();if(!t)return
+  if(saying)return notify('Still sending your last message.')
+  saying={id:chatTag+Date.now(),t};$('chatText').value='';drawChat();sendChat()
+ })
+ box.addEventListener('keydown',e=>{if(e.key==='Escape')closeChat()})
+ drawChat();$('chatText').focus()
+}
 function detach(){
+ $('awaybox')?.remove();clearTimeout(awayTimer);hostAway=false
+ closeChat();saying=held=null;clearTimeout(talking);talking=0;unread=0;hint='';clearTimeout(hintTimer)
  attempt++;clearTimeout(expiryTimer);clearTimeout(guestTimer);clearTimeout(timer)
  subscriptions.forEach(f=>f());subscriptions=[];pending.clear()
  online=host=waiting=busy=connecting=false;base=null;room=null;state=null
 }
 function failure(e){
+ if(online&&!host)base.child('inbox/'+uid).set(JSON.stringify({kind:'gone'})).catch(()=>{})
  let msg=e?.message||String(e)
  detach();home()
  if(/permission|denied/i.test(msg))msg='Room unavailable. Check the code, room expiry, and deployed Realtime Database rules.'
@@ -1855,6 +1924,7 @@ async function begin(code='',resume=false){
   if(!await timeout(connect(),16000)||attempt!==k)return
   let now=Date.now()+((await timeout(db.ref('.info/serverTimeOffset').once('value'),6500)).val()||0)
   if(k!==attempt)return
+  skew=now-Date.now()
   let ref,owner,until,initial,prior
   if(!code){
    for(let z=0;z<6;z++){
@@ -1884,12 +1954,13 @@ async function begin(code='',resume=false){
   expiryTimer=setTimeout(()=>{save('room',null);failure(Error('This 10-hour room has expired. Create another room.'))},Math.max(1,until-now))
   base=ref;host=owner===uid;online=true;awake();me=0;prevId=-1;closeModal()
   room=initial||{code}
-  listen('status','value',s=>{if(!s.exists()){save('room',null);detach();home();notify('This room has closed.')}})
+  present()
+  listen('status','value',s=>{hostAway=s.val()==='away';if(hostAway&&host)present();drawAway();if(!s.exists()){save('room',null);detach();home();notify('This room has closed.')}})
   if(host){
    save('room',{code});showRoom()
    for(let type of ['child_added','child_changed'])listen('inbox',type,sn=>{
     let msg=parse(sn.val())
-    if(msg&&typeof msg==='object'){pending.set(sn.key,msg);drain()}
+    if(msg&&typeof msg==='object'){queue(sn.key,msg);drain()}
    })
   }else{
    app.innerHTML='<div class="home"><div class="panel" style="margin:auto"><h2>Room '+code+'</h2><p>Waiting for host…</p>'+B('leave','Back')+'</div></div>'
@@ -1899,18 +1970,25 @@ async function begin(code='',resume=false){
     if(v.error&&prior?.error&&prior.rev===v.rev){prior=null;return}
     if(v.error){save('room',null);detach();home();notify(v.error);return}
     if(v.rev<=room.rev)return
-    clearTimeout(guestTimer);waiting=false;room=v;me=v.me;save('room',{code});showRoom()
+    clearTimeout(guestTimer);waiting=false
+    const before=room.seats&&(room.chat||[]),same=state&&me===v.me&&JSON.stringify(room.s)===JSON.stringify(v.s)
+    room=v;me=v.me;save('room',{code});if(!same)showRoom()
+    heard(before)
+    if(room.seats[me]?.away&&connected)send({kind:'back'})
    })
+   const old=prior&&!prior.error&&!prior.s&&prior.seats[prior.me]
    if(!prior||prior.error)await send({kind:'join',name,pic})
+   else if(old&&(old.name!==name||old.pic!==pic))await send({kind:'seat',name,pic,ready:!!old.ready})
   }
  }catch(e){if(k===attempt)failure(e)}finally{if(k===attempt)connecting=false}
 }
 async function send(msg){
  if(!online||host||waiting)return
  if(!connected&&msg.kind!=='join')return notify('Reconnecting…')
+ if(talking){held=msg;return}
  let k=attempt;waiting=true
  guestTimer=setTimeout(()=>{if(k===attempt){waiting=false;notify('Waiting for host. Ask them to reopen the room, then retry.')}},8500)
- try{await timeout(base.child('inbox/'+uid).set(JSON.stringify({...msg,nonce:Date.now()})),12000)}catch(e){if(k===attempt)failure(e)}
+ try{await timeout(base.child('inbox/'+uid).set(JSON.stringify({...msg,...(saying&&{chat:saying}),nonce:Date.now()})),12000)}catch(e){if(k===attempt)failure(e)}
 }
 function mask(data,i){
  let v=clone(data);v.me=i
@@ -1923,13 +2001,20 @@ function mask(data,i){
  }
  return JSON.stringify(v)
 }
+// the whole seat goes each time: a player's inbox holds one message, so a later one may replace an earlier one
+function sit(ready=!!room.seats[me]?.ready){
+ const msg={kind:'seat',name,pic,ready}
+ if(host){pending.set(uid,{...pending.get(uid),...msg});drain()}else send(msg)
+}
 function showRoom(){
+ if(room.s&&!state)closeModal() // the game starts even if someone is still changing their name
  state=room.s
  if(state){changed(room.action);return}
- app.innerHTML='<div class="home"><section class="panel" style="margin:auto;max-height:none"><div class="tag">'+room.r.n+' players · '+room.r.min+' fan · '+room.r.hands+' hands</div><h2>Family room</h2><div class="bar seat"><div class="roomcode">'+room.code+'</div>'+B('copy',icon('copy')+'Copy')+'</div>'+B('share','Share room link','gold')+'<div class="column">'+seq(room.r.n).map(i=>{
-  let p=room.seats[i]
-  return '<div class="seat bar"><div class="flex">'+(p?face(p.pic)+escapeHTML(p.name):'Open seat')+'</div>'+(i===0?'<small>Host</small>':p&&host?B('replace'+i,'Remove','ghost'):'<small>'+(p?'Ready':'AI if empty')+'</small>')+'</div>'
- }).join('')+'</div><p class="note">'+(host?'Share this code only with family. Check names before starting. Keep this screen open during play. Empty seats will be filled by computers.':'The host starts the game. Stay on this screen until the first hand.')+'</p>'+(host?B('deal','Start game','gold'):'')+B('exit',host?'Close room':'Leave room','ghost')+'</section></div>'
+ const mine=room.seats[me],late=room.seats.filter((p,i)=>i&&!p.ready).length
+ app.innerHTML='<div class="home"><section class="panel waitroom" style="margin:auto;max-height:none"><div class="tag">'+room.r.n+' players · '+room.r.min+' fan · '+room.r.hands+' hands</div><div class="bar"><h2>Family room</h2>'+chatButton()+'</div><div class="bar seat"><div class="roomcode">'+room.code+'</div>'+B('copy',icon('copy')+'Copy')+'</div>'+B('share','Share room link',host?'gold':'')+'<div class="column">'+seq(room.r.n).map(i=>{
+  const p=room.seats[i]
+  return '<div class="seat bar'+(p?.ready?' isReady':'')+'"><div class="flex">'+(p?face(p.pic):'')+'<span>'+(p?escapeHTML(p.name):'Open seat')+'<small>'+(!p?'Computer plays if empty':i===0?'Host':p.away?'Lost connection':p.ready?'✓ Ready':'Not ready yet')+'</small></span></div>'+(i===me?B('profile','Change','','aria-label="Change your name or character"'):p&&host?B('replace'+i,'Remove','ghost'):'')+'</div>'
+ }).join('')+'</div><p class="note">'+(host?(late?'Waiting for '+late+(late===1?' player':' players')+' to tap Ready. ':'')+'Keep this screen open during play.':mine?.ready?'You are ready. The host starts the game.':'Tap Ready when you are set to play.')+'</p>'+(host?B('deal','Start game','gold'):B('ready',mine?.ready?'✓ Ready. Tap to undo':'Ready',mine?.ready?'readyOn':'gold','aria-pressed="'+!!mine?.ready+'"'))+B('exit',host?'Close room':'Leave room','ghost')+'</section></div>'
 }
 function drain(){
  if(!online||!host||!connected||busy||!pending.size)return
@@ -1937,20 +2022,36 @@ function drain(){
  processHost(msg,id)
 }
 async function processHost(msg,id=uid){
+ if(host&&online&&busy&&connected&&id===uid&&msg.kind==='move'){pending.set(uid,{...pending.get(uid),...msg});return} // the host's own move waits its turn
  if(!host||!online||busy||!connected){if(id===uid)notify('Please wait for sync');return}
  busy=true;clearTimeout(timer)
  let k=attempt,d=clone(room),patch={},j=d.seats.findIndex(p=>p.uid===id),s=d.s
  try{
   d.action=''
+  const seat=d.seats[j]
+  if(j>0&&msg.kind==='gone'){seat.ready=false;if(!seat.away)seat.away=clock()+WAIT}
+  else if(j>0&&seat.away&&msg.kind!=='leave'){
+   seat.away=0
+   if(s?.p[j].ai){s.p[j].ai=false;log(s,seat.name+' · back at the table')}
+  }
+  if((msg.kind==='wait'||msg.kind==='ai')&&j>=0&&s&&s.p[msg.i]&&!s.p[msg.i].ai&&d.seats[msg.i]?.away&&d.seats[msg.i].away<=clock()+1500){
+   if(msg.kind==='wait')d.seats[msg.i].away=clock()+WAIT
+   else{s.p[msg.i].ai=true;log(s,d.seats[msg.i].name+' · computer plays until they return')}
+  }
+  const c=msg.chat,words=j>=0&&typeof c?.t==='string'&&typeof c.id==='string'?c.t.trim().slice(0,100):''
+  d.chat=d.chat||[]
+  if(words&&!d.chat.some(x=>x.id===c.id))d.chat=[...d.chat,{id:c.id.slice(0,24),n:d.seats[j].name,t:words}].slice(-20)
   if(id!==uid)patch['inbox/'+id]=null
   if(msg.kind==='join'&&j<0){
    if(s||d.seats.length>=d.r.n)patch['views/'+id]=JSON.stringify({error:'This room is full or has started.',rev:d.rev+1})
    else d.seats.push({uid:id,name:String(msg.name||'Guest').slice(0,14),pic:seq(6).includes(msg.pic)?msg.pic:3})
+  }else if(msg.kind==='seat'&&j>=0&&!s){
+   const p=d.seats[j];p.name=String(msg.name||'Guest').slice(0,14);if(seq(6).includes(msg.pic))p.pic=msg.pic;p.ready=msg.ready===true
   }else if(msg.kind==='move'&&j>=0&&s&&msg.id===s.id&&typeof msg.a==='string'){
    if(move(s,j,msg.a))d.action=msg.a
   }else if(id===uid&&msg.kind==='bot'&&s&&s.id===msg.id&&s.p[actor(s)]?.ai){
    if(move(s,actor(s),msg.a))d.action=msg.a
-  }else if(id===uid&&msg.kind==='start'&&!s)d.s=deal(d.r,players(d.seats,d.r))
+  }else if(id===uid&&msg.kind==='start'&&!s){d.s=deal(d.r,players(d.seats,d.r));d.seats.forEach(p=>{if(p.away)p.away=clock()+WAIT})}
   else if(id===uid&&msg.kind==='next'&&s?.phase==='end'){
    let again=s.round>=s.r.hands
    d.s=deal(d.r,s.p.map(p=>({name:p.name,pic:p.pic,ai:p.ai})),again?null:s)
@@ -1968,10 +2069,38 @@ async function processHost(msg,id=uid){
   d.seats.forEach((p,i)=>{if(i&&p.uid)patch['views/'+p.uid]=mask(d,i)})
   await timeout(base.update(patch),12000)
   if(k!==attempt)return
-  room=d;busy=false;showRoom();drain()
+  const before=room.chat||[];room=d;busy=false
+  if(state&&!['move','bot'].includes(msg.kind)&&JSON.stringify(state)===JSON.stringify(d.s)){state=room.s;schedule()}else showRoom()
+  heard(before);drain()
  }catch(e){if(k===attempt)failure(e)}
 }
+const WAIT=120000
+let skew=0,will=null,awayTimer
+const clock=()=>Date.now()+skew // the server's time, so everyone counts down together
+function present(){
+ if(!online||!connected)return
+ const note=JSON.stringify({kind:'gone'})
+ if(host){will=base.child('status').onDisconnect();will.set('away').catch(()=>{});base.child('status').set(room.s?'playing':'open').catch(()=>{})}
+ else{will=base.child('inbox/'+uid).onDisconnect();will.set(note).catch(()=>{})}
+}
+let hostAway=false
+const missing=()=>online&&state&&state.phase!=='end'?room.seats.map((p,i)=>({i,p})).filter(({i,p})=>i!==me&&p.away&&!state.p[i].ai):[]
+function drawAway(){
+ clearTimeout(awayTimer)
+ const gone=missing();let html=hostAway&&!host&&online?'<div><p><b>The host lost connection.</b> The game carries on when they come back.</p></div>':''
+ for(const{i,p}of gone){
+  const left=Math.ceil((p.away-clock())/1000),who='<b>'+escapeHTML(p.name)+'</b> '
+  html+=left>0?'<div><p>'+who+'lost connection. Waiting <b class="count">'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+'</b></p></div>'
+   :'<div><p>'+who+'has not come back.</p><div class="pair">'+B('away-wait-'+i,'Keep waiting')+B('away-ai-'+i,'Let computer play','gold')+'</div></div>'
+ }
+ let box=$('awaybox')
+ if(!html){box?.remove();return}
+ if(!box){box=document.createElement('section');box.id='awaybox';box.setAttribute('aria-label','Connection');document.body.append(box)}
+ if(box.dataset.h!==html){box.dataset.h=html;box.innerHTML=html} // only on a change, so a tap is never lost to a redraw
+ if(gone.length)awayTimer=setTimeout(drawAway,500)
+}
 async function leave(){
+ if(will){will.cancel().catch(()=>{});will=null}
  let h=host,ref=base
  if(online){
   save('room',null)
@@ -1988,7 +2117,8 @@ function handle(a){
  if(a.startsWith('mode')){n=+a.slice(4);r=read('r'+n,options(n));save('mode',n);home()}
  if(a==='profile')profile()
  if(/^pic[0-5]$/.test(a)){document.querySelectorAll('.faces button').forEach(b=>{b.classList.toggle('chosen',b.dataset.a===a);b.setAttribute('aria-pressed',String(b.dataset.a===a))})}
- if(a==='saveProfile'){name=$('nickname').value.trim()||'Player';pic=+document.querySelector('.faces .chosen').dataset.a.slice(3);save('name',name);save('pic',pic);home()}
+ if(a==='saveProfile'&&online&&(waiting||busy||!connected))return notify('Still syncing. Tap Save again in a moment.')
+ if(a==='saveProfile'){name=$('nickname').value.trim()||'Player';pic=+document.querySelector('.faces .chosen').dataset.a.slice(3);save('name',name);save('pic',pic);if(online){closeModal();sit()}else home()}
  if(a==='rules')rules()
  if(a==='default'){r=options(n);save('r'+n,r);home();rules()}
  if(a==='saveRules'){
@@ -2043,7 +2173,17 @@ function handle(a){
   begin(code)
  }
  if(a==='rejoin'){paused=false;begin(read('room').code,true)}
- if(a==='deal')processHost({kind:'start'})
+ if(a==='chat')openChat()
+ if(a.startsWith('away-')&&online){
+  const msg={kind:a.includes('-ai-')?'ai':'wait',i:+a.split('-')[2]}
+  if(host){if(busy)return notify('One moment. Tap again.');processHost(msg)}else send(msg)
+ }
+ if(a==='ready')sit(!room.seats[me].ready)
+ if(a==='deal'){
+  const late=room.seats.filter((p,i)=>i&&!p.ready)
+  if(late.length)return modal('Not everyone is ready','<p>Still waiting for '+late.map(p=>escapeHTML(p.name)).join(', ')+'.</p><div class="pair">'+B('close','Wait')+B('dealNow','Start anyway','gold')+'</div>')
+ }
+ if(a==='deal'||a==='dealNow'){closeModal();processHost({kind:'start'})}
  if(a==='setup')setup()
  if(a.startsWith('replace')){
   let i=+a.slice(7)
